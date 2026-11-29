@@ -4627,7 +4627,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
         }
         function applyForeverAppIcon(preset = 'violet') {
             const chosen = FOREVER_APP_ICONS.find(x => x.id === preset) || FOREVER_APP_ICONS[0];
-            const revision = 'forever-icons-3';
+            const revision = 'forever-icons-4';
             const icon192 = `./icons/${chosen.file}-192.png?v=${revision}`;
             document.querySelector('link[rel="icon"]')?.setAttribute('href', icon192);
             document.querySelector('link[rel="shortcut icon"]')?.setAttribute('href', icon192);
