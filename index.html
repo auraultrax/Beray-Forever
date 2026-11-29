@@ -4632,11 +4632,25 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             document.querySelector('link[rel="icon"]')?.setAttribute('href', icon192);
             document.querySelector('link[rel="shortcut icon"]')?.setAttribute('href', icon192);
             document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute('href', icon192);
-            document.querySelector('link[rel="manifest"]')?.setAttribute('href', `./manifest-${chosen.id}.json?v=${revision}`);
+            // Manifest adresi hep ./manifest.json kalır; içeriğini service worker (sw.js) seçilen simgeye göre üretir.
+            // Seçimi cache'e yazıyoruz ki bir sonraki açılışta uygulama giriş beklemeden doğru simgeyi görsün.
             document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#8b5cf6');
             document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute('content', 'Forever');
-            // Uygulama içindeki ikon/favicon hemen değişir; PWA manifest güncellemesini tarayıcıya bildir.
-            if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistration().then(reg => reg?.update()).catch(() => {});
+            // Kullanıcı verisi henüz yüklenmediyse (veya giriş yoksa) varsayılan 'violet' ile önceki seçimin
+            // üzerine yazmayız; yalnızca kullanıcının gerçek tercihi biliniyorken kaydederiz.
+            if (currentUser && db.users?.[currentUser]) {
+                rememberForeverAppIconPreset(chosen.id).then(() => {
+                    // Tarayıcıdan manifest'i hemen yeniden değerlendirmesini iste (kurulu uygulama simgesini günceller).
+                    if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistration().then(reg => reg?.update()).catch(() => {});
+                });
+            }
+        }
+        async function rememberForeverAppIconPreset(id) {
+            try {
+                if (!('caches' in window)) return;
+                const cache = await caches.open('forever-prefs');
+                await cache.put('./__app-icon-preset', new Response(String(id), { headers: { 'Content-Type': 'text/plain' } }));
+            } catch (e) { console.warn('Simge tercihi kaydedilemedi:', e); }
         }
         async function selectForeverAppIcon(preset) {
             if (!isPlusMember()) return showToast('Uygulama simgesi seçimi Forever Plus üyelerine özeldir.', 'error');
@@ -4646,7 +4660,10 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 if (db.users[currentUser]) db.users[currentUser].appIconPreset = preset;
                 applyForeverAppIcon(preset);
                 renderPlusProfileControls();
-                showToast('Forever simgen güncellendi. Ana ekrana ekli uygulamada değişiklik için yeniden yükleme gerekebilir.', 'success');
+                const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+                showToast(isIOS
+                    ? 'Simgen kaydedildi. iPhone/iPad ana ekran simgesini yalnızca kısayol yeniden eklenince değiştirir (Apple kısıtı).'
+                    : 'Simgen kaydedildi. Ana ekrandaki uygulama simgesi Chrome tarafından kısa süre içinde (genelde 1 gün) kendiliğinden güncellenir.', 'success');
             } catch (e) { console.error(e); showToast('Uygulama simgesi kaydedilemedi.', 'error'); }
         }
         function renderPlusProfileControls() {

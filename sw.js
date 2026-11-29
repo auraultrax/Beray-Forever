@@ -1,4 +1,8 @@
-const CACHE_NAME = 'forever-v23';
+const CACHE_NAME = 'forever-v24';
+// Kullanıcının seçtiği uygulama simgesi burada saklanır (sayfa yazar, service worker okur).
+// activate sırasında silinmemesi için CACHE_NAME'den ayrıdır.
+const PREFS_CACHE = 'forever-prefs';
+const ICON_PREF_PATH = './__app-icon-preset';
 const APP_SHELL = [
   './',
   './index.html',
@@ -49,13 +53,44 @@ self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME && k !== PREFS_CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
+
+// Tek ve sabit bir manifest adresi (./manifest.json) kullanılır; içeriği kullanıcının seçtiği
+// simgeye göre burada üretilir. Böylece kurulu uygulama (Android/Chrome) sayfa açılır açılmaz,
+// giriş yapılmasını beklemeden doğru simgeli manifest'i görür ve simgesini kendiliğinden günceller.
+async function serveAppManifest() {
+  const scope = self.registration.scope;
+  let preset = 'violet';
+  try {
+    const prefs = await caches.open(PREFS_CACHE);
+    const saved = await prefs.match(new URL(ICON_PREF_PATH, scope).href);
+    if (saved) preset = (await saved.text()).trim();
+  } catch (_) {}
+  if (!/^[a-z]{2,20}$/.test(preset)) preset = 'violet';
+  const candidates = preset === 'violet' ? ['./manifest.json'] : [`./manifest-${preset}.json`, './manifest.json'];
+  for (const file of candidates) {
+    try {
+      const res = await fetch(new URL(file, scope).href, { cache: 'no-store' });
+      if (res && res.ok) {
+        return new Response(await res.text(), {
+          status: 200,
+          headers: { 'Content-Type': 'application/manifest+json', 'Cache-Control': 'no-store' }
+        });
+      }
+    } catch (_) {}
+  }
+  return (await caches.match('./manifest.json')) || Response.error();
+}
 
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname === new URL('./manifest.json', self.registration.scope).pathname) {
+    event.respondWith(serveAppManifest());
+    return;
+  }
   if (event.request.mode === 'navigate') {
     event.respondWith(fetch(event.request, { cache: 'no-store' }).then(response => {
       const copy = response.clone();
