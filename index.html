@@ -4980,7 +4980,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 const data = { id: doc.id, ...doc.data() };
                 if (!canEnterRoom(data)) {
                     localStorage.removeItem('aurax_active_room');
-                    showToast(roomIsSystemLocked(data) ? systemLockedRoomMessage() : (data.roomAccess?.locked ? "Bu oda artık girişe kapalı." : "Bu odaya giriş yetkiniz bulunmuyor."), "error");
+                    showToast(roomIsSystemLocked(data) ? systemLockedRoomMessage() : "Bu odaya giriş yetkiniz bulunmuyor.", "error");
                     return;
                 }
                 switchView('odalar');
@@ -6514,8 +6514,12 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             if (room.deleted === true) return false;
             if (roomIsSystemLocked(room)) return false;
             if (isAdminSession()) return true;
-            if ((room.roomAccess && room.roomAccess.locked) || room.locked === true) return false;
+            // "Odayı Girişe Kapat" (roomAccess.locked) yalnızca YENİ kullanıcıların katılmasını engeller
+            // (bkz. joinRoom / aurax_join_room). Oda yöneticisi ve mevcut üyeler girmeye devam eder.
+            // Mevcut kullanıcının girişini yalnızca uygulama yöneticisi kaldırabilir:
+            // sistem kilidi (roomIsSystemLocked) veya restrictedMembers.
             if (Array.isArray(room.restrictedMembers) && room.restrictedMembers.includes(currentUser)) return false;
+            if (room.admin === currentUser || (Array.isArray(room.admins) && room.admins.includes(currentUser))) return true;
             return Array.isArray(room.members) && room.members.includes(currentUser);
         }
 
@@ -6527,7 +6531,6 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 const room = doc.data();
                 if (!canEnterRoom(room)) {
                     if (roomIsSystemLocked(room)) return showToast(systemLockedRoomMessage(), "error");
-                    if ((room.roomAccess && room.roomAccess.locked) || room.locked === true) return showToast("Bu oda şu anda girişe kapalıdır.", "error");
                     if (Array.isArray(room.restrictedMembers) && room.restrictedMembers.includes(currentUser)) return showToast("Bu odaya girişiniz yönetici tarafından kısıtlandı.", "error");
                     return showToast("Bu odaya üyeliğin kalmamış, şifre ile tekrar giriş yapmalısın.", "error");
                 }
@@ -6651,7 +6654,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 if (!activeRoomData.roomAccess && typeof activeRoomData.locked === 'boolean') activeRoomData.roomAccess = { locked: activeRoomData.locked };
                 if (activeRoomData.roomAccess && typeof activeRoomData.roomAccess.locked !== 'boolean') activeRoomData.roomAccess.locked = false;
                 if (!canEnterRoom(activeRoomData)) {
-                    showToast(roomIsSystemLocked(activeRoomData) ? systemLockedRoomMessage() : ((activeRoomData.roomAccess?.locked || activeRoomData.locked === true) ? "Bu oda artık girişe kapalıdır." : (activeRoomData.restrictedMembers || []).includes(currentUser) ? "Bu odaya girişiniz yönetici tarafından kısıtlandı." : "Bu odaya giriş yetkiniz bulunmuyor."), "error");
+                    showToast(roomIsSystemLocked(activeRoomData) ? systemLockedRoomMessage() : ((activeRoomData.restrictedMembers || []).includes(currentUser) ? "Bu odaya girişiniz yönetici tarafından kısıtlandı." : "Bu odaya giriş yetkiniz bulunmuyor."), "error");
                     leaveRoom();
                     return;
                 }
@@ -6763,8 +6766,8 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             const lockBtn = document.getElementById('roomLockToggleBtn');
             const roomLocked = !!(r.roomAccess && r.roomAccess.locked);
             lockBtn.innerHTML = roomLocked
-                ? '<i class="fa-solid fa-lock-open"></i> Oda Girişini Aç'
-                : '<i class="fa-solid fa-lock"></i> Odayı Girişe Kapat';
+                ? '<i class="fa-solid fa-lock-open"></i> Yeni Girişlere Aç'
+                : '<i class="fa-solid fa-lock"></i> Yeni Girişleri Kapat';
             const featureWrap = document.getElementById('roomFeatureSettings');
             if (featureWrap) {
                 const drawingEnabled = !!(r.drawingAccess?.enabled);
@@ -6879,6 +6882,8 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
 
         function toggleRoomLock() {
             if (!activeRoom || !activeRoomData || !isRoomAdmin(activeRoomData)) return;
+            // Uygulama yöneticisinin koyduğu sistem kilidini oda yöneticisi değiştiremez.
+            if (roomIsSystemLocked(activeRoomData)) return showToast(systemLockedRoomMessage(), 'error');
             const roomLocked = !!(activeRoomData.roomAccess && activeRoomData.roomAccess.locked);
             return dataStore.collection('rooms').doc(activeRoom).update({ 'roomAccess.locked': !roomLocked })
                 .then(() => { if (activeRoomData) activeRoomData.roomAccess = { ...(activeRoomData.roomAccess || {}), locked: !roomLocked }; renderRoomMembersPanel(); })
