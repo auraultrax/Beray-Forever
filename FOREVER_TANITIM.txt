@@ -1,0 +1,44 @@
+FOREVER — PROJE TANITIMI
+========================
+
+PROJE ÖZETİ
+-----------
+Forever, Supabase altyapısıyla çalışan web ve PWA sosyal platformudur. Ana kullanıcı arayüzü index.html; Supabase uyumluluk katmanı supabase-bridge.js; BAI arayüzü aurai-widget.js dosyasındadır.
+
+ANA PLATFORM ÖZELLİKLERİ
+------------------------
+1. Hesap oluşturma ve oturum açma: kullanıcı adı/parola akışı ve yapılandırılan sağlayıcı oturumları.
+2. Profil yönetimi: profil fotoğrafı, ad, biyografi, kullanıcı adı, mod, gizlilik ve hesap etkinliği.
+3. Keşfet akışı: fotoğraf, video ve uygun hesaplar için metin gönderileri; beğeni, yorum, yanıt ve gönderi yönetimi.
+4. Kullanıcı bulma: kullanıcı adıyla arama, takipçiler/takip edilenler, çevrimiçi durumu ve hesap rozetleri.
+5. Hikâyeler/durumlar: metin, görsel ve video durumları; görünürlük mevcut takip/erişim kurallarına bağlıdır.
+6. Odalar: oda oluşturma/katılma, erişim ayarları, sohbet, mesaj düzenleme/silme, medya, özel bildirimler ve kullanıcı etkileşimi.
+7. Oda etkileşimi: emoji tepkileri, kişisel çıkartmalar, hazır Forever animasyon paketi, emoji birleştirme, ortak çizim ve oda ayarına bağlı YouTube özelliği.
+8. Bildirimler: uygulama içi bildirimler; VAPID/Web Push secret'ları ve dağıtım doğru kurulduğunda tarayıcı/işletim sistemi bildirimleri.
+9. Liderlik ve yönetim: liderlik sıralaması, şikâyet yönetimi, sistem kısıtlamaları ve A_UR_A_XX yönetici paneli.
+10. BAI: Edge Function üzerinden sohbet; yapılandırıldığında internet araması. Model ve arama anahtarları Supabase Edge Function Secrets bölümünde tutulur.
+11. PWA: Forever uygulama simgeleri, manifest dosyaları ve service worker ile kurulabilir web uygulaması.
+
+FOREVER PLUS
+------------
+Plus üyeliği A_UR_A_XX yönetici panelinden kullanıcı adı girilerek etkinleştirilir veya kaldırılır. Kullanıcılar Profil yönetiminin üstündeki “Plus Üyesi Ol” düğmesiyle başvuru sayfasına yönlendirilir:
+https://sites.google.com/view/forever-super-plus/ana-sayfa
+
+1. Doğrulanmış rozet ve profil/kullanıcı bulma alanında küçük elmas simgesi.
+2. Kullanıcının dosya yüklemesine gerek kalmadan uygulama içinde seçebileceği 16 yerleşik Forever uygulama simgesi. Seçim hesaba kaydedilir; tarayıcıdaki favicon/manifest güncellenir. Önceden ana ekrana yüklenmiş PWA ikonunun yenilenme zamanı işletim sistemine göre değişebilir.
+3. Keşfet'te yalnızca metin içeren gönderi yayınlama. Normal hesaplar fotoğraf veya video eklemelidir; medya gönderilerine açıklama yazabilirler.
+4. 160 özgün, kategorilere ayrılmış, SVG tabanlı animasyonlu Forever çıkartması. Çıkartmalar projeyle birlikte gelir; WhatsApp veya Emoji Kitchen varlıkları kopyalanmamıştır. Normal hesaplar paketi görüntüleyebilir, ancak gönderemez.
+5. Emoji Laboratuvarı: Unicode emoji seçerek tek bir bileşik çıkartma oluşturma; bir gönderimde 64 emojiye kadar desteklenir. Birleştirme cihaz üzerinde yapılır.
+6. BAI sohbetinde Plus hesabının kişisel günlük kullanım sayacı uygulanmaz. Plus yanıtlarında daha kapsamlı yönerge ve daha yüksek yanıt token bütçesi kullanılır. İnternet araması için de kişisel günlük sayaç muafiyeti uygulanır.
+7. Her yeni Plus gönderisi veritabanı tetikleyicisi tarafından sunucu saatine göre 12 saat boyunca otomatik öne çıkarılır. Kullanıcı tarayıcıdan boost süresi uyduramaz veya uzatamaz.
+8. Ek oda arka planları, daha fazla baloncuk rengi ve 11 farklı Plus konuşma baloncuğu şekli.
+9. Plus kullanıcısının sohbet mesajlarındaki emojiler animasyonlu görünür. Kalp emojileri nabız atar ve küçük kalpler çıkar; kalp-göz emojileri kalp parçacıkları, kahkaha emojileri gözyaşı parçacıkları üretir. Plus kullanıcı emojiye bastığında büyük oda animasyonu diğer katılımcılara da yayınlanır.
+10. Genişletilmiş hızlı emoji yanıtları. Mevcut 30 emojilik Plus tepki grubu korunmuştur.
+
+BAI VE KOTA NOTU
+----------------
+Plus kullanıcılarının kişisel günlük BAI sohbet ve internet arama sayaçları atlanır. Ancak `AURAI_DAILY_BUDGET`, model/arama sağlayıcısının kendi kotası, hız sınırı, ücretlendirmesi ve sunucu kapasitesi geçerlidir. Bu yüzden dış sağlayıcının veya ortak site bütçesinin sınırları kaldırılamaz. Plus yönergesi modelin temel ağırlıklarını değiştirmez; aynı yapılandırılmış modelden daha dikkatli ve kapsamlı yanıt üretmesini ister.
+
+SUPABASE KURULUM NOTU
+--------------------
+Yeni Supabase projesinde `SUPABASE_TUM_KURULUM.sql` dosyası kullanılır. Mevcut projede ek Plus sunucu kurallarını etkinleştirmek için `SUPABASE_FOREVER_PLUS_FEATURES_MIGRATION.sql` dosyası SQL Editor'da bir kez çalıştırılmalıdır. Sonrasında `supabase/functions/aurai-chat` Edge Function yeniden dağıtılmalıdır. Kaynak kodun GitHub'a eklenmesi bu SQL'i canlı veritabanında çalıştırmaz ve Edge Function'ı kendiliğinden dağıtmaz.
