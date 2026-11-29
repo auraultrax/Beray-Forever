@@ -4677,7 +4677,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 await refreshForeverAppManifest();
                 renderPlusProfileControls();
                 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-                const isAndroidChrome = /Android/i.test(navigator.userAgent) && /Chrome\\/\\d+/i.test(navigator.userAgent) && !/EdgA|OPR|SamsungBrowser/i.test(navigator.userAgent);
+                const isAndroidChrome = /Android/i.test(navigator.userAgent) && /Chrome\/\d+/i.test(navigator.userAgent) && !/EdgA|OPR|SamsungBrowser/i.test(navigator.userAgent);
                 showToast(isIOS
                     ? 'Simgen kaydedildi. iPhone/iPad ana ekran simgesini yalnızca kısayol yeniden eklenince değiştirir (Apple kısıtı).'
                     : isAndroidChrome
