@@ -4656,7 +4656,9 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             const manifestLink = document.querySelector('link[rel~="manifest"]');
             if (!manifestLink) return false;
             try {
-                if ('serviceWorker' in navigator) await navigator.serviceWorker.ready;
+                // Sayfa Service Worker tarafından kontrol edilmiyorsa yeniden yükleme yapma;
+                // kayıtlı tercih sonraki kontrollü açılışta dinamik manifest'e yansır.
+                if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return false;
                 const refreshedLink = manifestLink.cloneNode(false);
                 manifestLink.replaceWith(refreshedLink);
                 return true;
