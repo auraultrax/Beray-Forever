@@ -1262,7 +1262,7 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
 
         .sysadmin-card { margin-top: 18px; padding: 16px; border: 1px solid var(--border); border-radius: 16px; background: var(--bg-surface); }
         .sysadmin-card input { margin-bottom: 8px; }
-        .plus-diamond-badge { color:#7dd3fc; font-size:.72em; margin-left:2px; filter:drop-shadow(0 0 4px rgba(56,189,248,.55)); vertical-align:super; line-height:1; }
+        .plus-diamond-badge { color:#7dd3fc; font-size:.90em; margin-left:3px; filter:drop-shadow(0 0 5px rgba(56,189,248,.6)); vertical-align:super; line-height:1; }
         .forever-plus-admin-card,.forever-plus-profile-card { border:1px solid rgba(167,139,250,.42); border-radius:18px; padding:16px; background:linear-gradient(135deg,rgba(124,58,237,.16),rgba(14,165,233,.09)); margin:18px 0 24px; }
         .forever-plus-admin-heading,.forever-plus-profile-card { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
         .forever-plus-admin-heading strong,.forever-plus-profile-title { font-size:1.04rem; font-weight:900; color:var(--text-main); }
@@ -4639,10 +4639,8 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             // Kullanıcı verisi henüz yüklenmediyse (veya giriş yoksa) varsayılan 'violet' ile önceki seçimin
             // üzerine yazmayız; yalnızca kullanıcının gerçek tercihi biliniyorken kaydederiz.
             if (currentUser && db.users?.[currentUser]) {
-                rememberForeverAppIconPreset(chosen.id).then(() => {
-                    // Tarayıcıdan manifest'i hemen yeniden değerlendirmesini iste (kurulu uygulama simgesini günceller).
-                    if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistration().then(reg => reg?.update()).catch(() => {});
-                });
+                // Tercihi Service Worker'ın dinamik manifest yanıtında kullanması için sakla.
+                rememberForeverAppIconPreset(chosen.id);
             }
         }
         async function rememberForeverAppIconPreset(id) {
@@ -4652,6 +4650,21 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 await cache.put('./__app-icon-preset', new Response(String(id), { headers: { 'Content-Type': 'text/plain' } }));
             } catch (e) { console.warn('Simge tercihi kaydedilemedi:', e); }
         }
+        // Manifest dosyasının adresini değiştirmeden yeniden yükletir.
+        // Böylece Service Worker, yeni seçilen simgeye ait manifest'i aynı URL'de sunar.
+        async function refreshForeverAppManifest() {
+            const manifestLink = document.querySelector('link[rel~="manifest"]');
+            if (!manifestLink) return false;
+            try {
+                if ('serviceWorker' in navigator) await navigator.serviceWorker.ready;
+                const refreshedLink = manifestLink.cloneNode(false);
+                manifestLink.replaceWith(refreshedLink);
+                return true;
+            } catch (e) {
+                console.warn('Forever manifest yenilenemedi:', e);
+                return false;
+            }
+        }
         async function selectForeverAppIcon(preset) {
             if (!isPlusMember()) return showToast('Uygulama simgesi seçimi Forever Plus üyelerine özeldir.', 'error');
             if (!FOREVER_APP_ICONS.some(x => x.id === preset)) return;
@@ -4659,11 +4672,17 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 await dataStore.collection('users').doc(currentUser).update({ appIconPreset: preset });
                 if (db.users[currentUser]) db.users[currentUser].appIconPreset = preset;
                 applyForeverAppIcon(preset);
+                // Önce tercihi kalıcılaştır, ardından aynı manifest adresini yeniden işlettir.
+                await rememberForeverAppIconPreset(preset);
+                await refreshForeverAppManifest();
                 renderPlusProfileControls();
                 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+                const isAndroidChrome = /Android/i.test(navigator.userAgent) && /Chrome\\/\\d+/i.test(navigator.userAgent) && !/EdgA|OPR|SamsungBrowser/i.test(navigator.userAgent);
                 showToast(isIOS
                     ? 'Simgen kaydedildi. iPhone/iPad ana ekran simgesini yalnızca kısayol yeniden eklenince değiştirir (Apple kısıtı).'
-                    : 'Simgen kaydedildi. Ana ekrandaki uygulama simgesi Chrome tarafından kısa süre içinde (genelde 1 gün) kendiliğinden güncellenir.', 'success');
+                    : isAndroidChrome
+                        ? 'Simge tercihin kaydedildi. Android Chrome değişikliği uygulama güncellemesi olarak sunabilir; inceleme/onay adımı uygulamayı kullanmanı engellemez.'
+                        : 'Simge tercihin kaydedildi. Ana ekran simgesinin güncellenmesi tarayıcının PWA desteğine bağlıdır.', 'success');
             } catch (e) { console.error(e); showToast('Uygulama simgesi kaydedilemedi.', 'error'); }
         }
         function renderPlusProfileControls() {
