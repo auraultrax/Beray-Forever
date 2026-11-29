@@ -6552,6 +6552,10 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                     password: p,
                     admin: currentUser,
                     ownerUid: (authService.currentUser && authService.currentUser.id) || null,
+                    // Supabase RLS (aurax_base_owns_data) sahipliği ownerId/owner alanlarıyla doğrular;
+                    // bunlar olmadan oda INSERT'ü "row-level security" hatasıyla reddedilir.
+                    ownerId: (authService.currentUser && authService.currentUser.id) || null,
+                    owner: currentUser,
                     admins: [],
                     members: [currentUser],
                     muted: [],
