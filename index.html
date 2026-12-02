@@ -4325,13 +4325,13 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             if (n.type === 'draw' && n.roomId) {
                 switchView('odalar');
                 if (db.rooms[n.roomId]) { enterRoomUI(n.roomId); setTimeout(openDrawPanel, 250); }
-            } else if (n.type === 'room_invite' && n.roomName) {
+            } else if (n.type === 'room_invite' && n.roomInviteToken) {
                 switchView('odalar');
                 document.getElementById('roomSelectionArea').style.display = 'block';
                 document.getElementById('roomChatArea').style.display = 'none';
                 selectRoomTab('join');
-                document.getElementById('joinRoomInvite').value = n.roomId || n.roomName || '';
-                showToast('Oda daveti hazır. Katılmak için bağlantıyı aç.');
+                document.getElementById('joinRoomInvite').value = n.roomInviteToken;
+                showToast('Şifresiz oda daveti hazır. Giriş Yap ile katıl.');
             } else if (n.type === 'room_invite_request' && n.from) {
                 sendRoomInvite(n.from);
             } else if (n.type === 'room_private' && n.roomId && db.rooms[n.roomId]) {
@@ -8781,16 +8781,16 @@ function openRoomThemePanel() {
         // okuması gerekmez), böylece rastgele/yanlış davet gönderimi engellenir.
         async function sendRoomInvite(username) {
             if (!currentUser || username === currentUser) return;
-            const roomName = (prompt('Gönderilecek Oda Adı:') || '').trim();
-            if (!roomName) return;
-            const roomPass = (prompt('Oda Şifresi:') || '').trim();
-            if (!roomPass) return;
-            let verifiedRoom = null;
+            if (!activeRoom || !activeRoomData) return showToast('Önce davet edeceğin odayı aç.', 'error');
+            if (!isRoomAdmin(activeRoomData)) return showToast('Oda davetini yalnızca oda yöneticisi gönderebilir.', 'error');
             try {
                 await backendReady;
-                const { data: verified, error: verifyError } = await supabaseClient.rpc('aurax_verify_room_password', { p_room: roomName, p_password: roomPass });
-                if (verifyError || !verified || !verified.length) return showToast('Böyle bir oda bulunamadı ya da şifre hatalı.', 'error');
-                verifiedRoom = verified[0];
+                let token = activeRoomData.inviteToken;
+                if (!token) {
+                    token = createRoomInviteToken();
+                    await dataStore.collection('rooms').doc(activeRoom).update({ inviteToken: token });
+                    activeRoomData.inviteToken = token;
+                }
                 const myRef = dataStore.collection('users').doc(currentUser);
                 const month = monthStr();
                 await dataStore.runTransaction(async (tx) => {
@@ -8803,12 +8803,12 @@ function openRoomThemePanel() {
                     tx.update(myRef, { roomInvite: { ...inv, sentTo: { ...sentTo, [username]: true }, sendCount: monthlyCount + 1, sendMonth: month } });
                 });
                 const myName = db.users[currentUser]?.displayName || currentUser;
-                sendNotification(username, 'room_invite', `${myName} sana oda daveti gönderdi → Oda: "${verifiedRoom.display_name || verifiedRoom.room_id}" / Şifre: "${roomPass}"`, { roomName: verifiedRoom.display_name || verifiedRoom.room_id, roomPass, roomId: verifiedRoom.room_id });
-                showToast('Oda daveti gönderildi.');
+                sendNotification(username, 'room_invite', myName + ' sana bir Forever oda daveti gönderdi.', { roomInviteToken: token });
+                showToast('Şifresiz oda daveti gönderildi.');
                 toggleMsgBox(username);
             } catch (e) {
-                if (e.message === 'ALREADY_SENT') showToast('Bu kullanıcıya zaten mesaj gönderdiniz.', 'error');
-                else if (e.message === 'MONTHLY_LIMIT') showToast(`Aylık ${ROOM_INVITE_SEND_MONTHLY_LIMIT} kullanıcı gönderim hakkınızı doldurdunuz.`, 'error');
+                if (e.message === 'ALREADY_SENT') showToast('Bu kullanıcıya zaten davet gönderdiniz.', 'error');
+                else if (e.message === 'MONTHLY_LIMIT') showToast('Aylık davet gönderim hakkınız doldu.', 'error');
                 else { console.error('Oda daveti gönderilemedi:', e); showToast('Gönderilemedi, tekrar deneyin.', 'error'); }
             }
         }
