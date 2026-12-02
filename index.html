@@ -6710,7 +6710,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 document.getElementById('activeRoomTitle').innerText = nextName;
                 renderRoomList();
                 renderRoomMembersPanel();
-                showToast('Oda adı güncellendi.', 'success');
+                showToast('Oda ayarları güncellendi.', 'success');
             } catch (e) {
                 console.error('ODA AYARLARI HATASI:', e);
                 showToast('Oda ayarları güncellenemedi: ' + (e.code || e.message), 'error');
@@ -8804,9 +8804,8 @@ function openRoomThemePanel() {
             }
         }
 
-        // Karşı tarafa gerçek oda adı + şifreyi gönderir. Girilen bilgiler, zaten
-        // yerelde önbelleklenmiş olan db.rooms ile doğrulanır (ekstra Supabase DB
-        // okuması gerekmez), böylece rastgele/yanlış davet gönderimi engellenir.
+        // Karşı tarafa yalnızca oda adını gönderir. Oda şifresi bildirimde
+        // paylaşılmaz; katılacak kişi şifreyi ayrıca girmelidir.
         async function sendRoomInvite(username) {
             if (!currentUser || username === currentUser) return;
             if (!activeRoom || !activeRoomData) return showToast('Önce davet edeceğin odayı aç.', 'error');
