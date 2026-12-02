@@ -7768,12 +7768,13 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             { id:'support', title:'Destek', names:['Yanındayım','Güç sende','Moral olsun','Birlikte güçlüyüz','Cesur kalp','Umut ışığı','Sana inanıyorum','El ele','Güven ver','Küçük destek','Yol arkadaşın','İyi olacak','Parlayan umut','Güçlü duruş','Omuz omuza','Şefkat eli'] },
             { id:'cute', title:'Sevimli', names:['Minik dost','Pofuduk','Tatlı bakış','Şirin yıldız','Uykucu','Minik pati','Pembe yanak','Küçük bulut','Şeker gibi','Tatlı kalp','Sevimli çiçek','Minnoş','Yumuşak düş','Küçük prens','Küçük prenses','Pıtırcık'] },
             { id:'fire', title:'Enerji', names:['Alev aldı','Ateş gibi','Hızlı enerji','Yıldırım','Alev kalbi','Turbo mod','Kıvılcım','Ateş topu','Parla','Güç patlaması','Süper hız','Alev dansı','Enerji dalgası','Kızgın değil ateşli','Fırtına','Volkan'] },
-            { id:'cool', title:'Havalı', names:['Çok havalı','Sakin ol','Gözlük taktı','Cool mod','Gece yıldızı','Kral hareket','Kusursuz','Işıltılı stil','Özgüven','Süper duruş','Havalı selam','Buz gibi','Şık görünüm','Kendi tarzın','Asalet','Efsane'] }
+            { id:'cool', title:'Havalı', names:['Çok havalı','Sakin ol','Gözlük taktı','Cool mod','Gece yıldızı','Kral hareket','Kusursuz','Işıltılı stil','Özgüven','Süper duruş','Havalı selam','Buz gibi','Şık görünüm','Kendi tarzın','Asalet','Efsane'] },
+            { id:'elite', title:'Elite 3D', names:['Cosmic Crown','Neon Heartbeat','Crystal Bloom','Golden Trophy','Party Orbit','Electric Spark','Emerald Aura','Dream Cloud','Royal Flame','Star Portal','Velvet Rose','Lunar Cat'] }
         ];
         const FOREVER_OFFICIAL_STICKERS = FOREVER_STICKER_CATEGORIES.flatMap(category => category.names.map((name, index) => ({
             id: `${category.id}-${String(index + 1).padStart(2, '0')}`,
             category: category.id, label: name,
-            url: `${FOREVER_STICKER_BASE}${category.id}-${String(index + 1).padStart(2, '0')}.svg`
+            url: `${FOREVER_STICKER_BASE}${category.id === 'elite' ? 'elite' : category.id}-${String(index + 1).padStart(2, '0')}.svg`
         })));
         let selectedOfficialStickerCategory = 'all';
         function isOfficialForeverSticker(url) {
