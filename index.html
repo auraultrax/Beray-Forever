@@ -8521,7 +8521,25 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             }
         }
         function shareRoomInvite(){if(!activeRoom)return;const u=new URL(location.href);u.searchParams.set('room',activeRoom);const d={title:'Forever oda daveti',text:'Forever odama katıl:',url:u.toString()};if(navigator.share)navigator.share(d).catch(e=>{if(e.name!=='AbortError')navigator.clipboard?.writeText(u.toString()).then(()=>showToast('Oda bağlantısı kopyalandı.'));});else navigator.clipboard?.writeText(u.toString()).then(()=>showToast('Oda bağlantısı kopyalandı.'));}
-async function shareRoomMessage(id){const m=(activeRoomData?.messages||[]).find(x=>String(x.id)===String(id));if(!m)return;const u=new URL(location.href);u.searchParams.set('room',activeRoom);const d={title:'Forever paylaşımı',text:String(m.text||(m.video?'Forever video paylaşımı':m.img?'Forever görsel paylaşımı':'Forever mesajı')).slice(0,900),url:m.img||m.video||u.toString()};try{if(navigator.share)await navigator.share(d);else{await navigator.clipboard.writeText(d.text+' '+d.url);showToast('Paylaşım bağlantısı kopyalandı.');}}catch(e){if(e.name!=='AbortError')showToast('Paylaşım yapılamadı.','error');}}
+async function shareRoomMessage(id){
+ const m=(activeRoomData?.messages||[]).find(x=>String(x.id)===String(id));if(!m)return;
+ const roomUrl=new URL(location.href);roomUrl.searchParams.set('room',activeRoom);
+ const text=String(m.text||(m.video?'Forever video paylaşımı':m.img?'Forever görsel paylaşımı':'Forever mesajı')).slice(0,900);
+ const mediaUrl=m.img||m.video||'';
+ try{
+  if(navigator.share && mediaUrl && navigator.canShare){
+   const response=await fetch(mediaUrl,{mode:'cors'});
+   if(!response.ok)throw new Error('Medya indirilemedi');
+   const blob=await response.blob();
+   const ext=m.video?(blob.type.includes('webm')?'webm':'mp4'):(blob.type.includes('png')?'png':'jpg');
+   const file=new File([blob],m.video?'Forever-video.'+ext:'Forever-gorsel.'+ext,{type:blob.type|| (m.video?'video/mp4':'image/jpeg')});
+   if(navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Forever paylaşımı',text});return;}
+  }
+  const payload={title:'Forever paylaşımı',text,url:mediaUrl||roomUrl.toString()};
+  if(navigator.share)await navigator.share(payload);
+  else{await navigator.clipboard.writeText(text+' '+payload.url);showToast('Paylaşım bağlantısı kopyalandı.');}
+ }catch(e){if(e.name!=='AbortError'){try{await navigator.clipboard.writeText(text+' '+(mediaUrl||roomUrl.toString()));showToast('Medya paylaşımı desteklenmedi; bağlantı kopyalandı.');}catch(_){showToast('Paylaşım yapılamadı.','error');}}}
+}
 function setRoomDecoration(kind){if(!isPlusMember())return showToast('Oda süslemeleri Forever Plus üyelerine özeldir.','error');if(!['','party','grass','neon'].includes(kind))return;const c=document.getElementById('chatContainer');if(!c)return;c.classList.remove('room-decor-party','room-decor-grass','room-decor-neon');if(kind)c.classList.add('room-decor-'+kind);try{localStorage.setItem('forever_room_decor_'+encodeURIComponent(String(currentUser||'')),kind);}catch(_){}}
 function setForeverAccent(color){if(!isPlusMember())return showToast('Özel uygulama renkleri Forever Plus üyelerine özeldir.','error');if(!/^#[0-9a-f]{6}$/i.test(color))return;document.documentElement.style.setProperty('--primary',color);document.documentElement.style.setProperty('--primary-hover',color);try{localStorage.setItem('forever_plus_accent_'+encodeURIComponent(String(currentUser||'')),color);}catch(_){}}
 function applyForeverAccent(){let color='#8b5cf6';if(isPlusMember()){try{const v=localStorage.getItem('forever_plus_accent_'+encodeURIComponent(String(currentUser||'')));if(/^#[0-9a-f]{6}$/i.test(v||''))color=v;}catch(_){}}document.documentElement.style.setProperty('--primary',color);document.documentElement.style.setProperty('--primary-hover',color);}
