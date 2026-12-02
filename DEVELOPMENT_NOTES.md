@@ -21,5 +21,5 @@ Run `ROOM_INVITE_ACCESS.sql` in the correct Forever Supabase project's SQL Edito
 - Image/video file sharing requires the browser to fetch the media URL successfully with CORS and support file sharing. If it cannot, the code falls back to sharing the media URL.
 - A web/PWA app cannot reliably prevent screenshots or screen recordings on iOS or Android. Native Android apps can use FLAG_SECURE; iOS offers limited capture detection/mitigation, not a universal block.
 - The new room decor and accent preferences are currently stored locally per user/device. Cross-device sync requires a profile preference schema and RLS-protected persistence.
-- The 12 Elite sticker SVGs use gradients, layered lighting and motion-free artwork at present; true timeline animation needs SVG animation support or animated WebP/APNG assets and device testing.
+- The 12 Elite sticker SVGs use gradients and layered lighting; the UI applies a subtle CSS float animation to sticker previews and chat stickers. This is presentation animation, not a frame-by-frame animated sticker asset.
 - Run end-to-end tests for room creation, link sharing, join, existing members, room locks, system locks, restricted users, admin controls, image/video share, iOS Safari and Android Chrome before production release.
