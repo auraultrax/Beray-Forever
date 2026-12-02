@@ -4326,9 +4326,8 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 document.getElementById('roomSelectionArea').style.display = 'block';
                 document.getElementById('roomChatArea').style.display = 'none';
                 selectRoomTab('join');
-                document.getElementById('joinRoomName').value = n.roomName;
-                document.getElementById('joinRoomPass').value = n.roomPass || '';
-                showToast('Oda bilgileri dolduruldu, "Giriş Yap" ile katılabilirsin.');
+                document.getElementById('joinRoomInvite').value = n.roomId || n.roomName || '';
+                showToast('Oda daveti hazır. Katılmak için bağlantıyı aç.');
             } else if (n.type === 'room_invite_request' && n.from) {
                 sendRoomInvite(n.from);
             } else if (n.type === 'room_private' && n.roomId && db.rooms[n.roomId]) {
