@@ -19,8 +19,8 @@ declare
   v_is_admin boolean := false;
   v_key text;
   v_protected text[] := array[
-    'role','verified','special','plus','isPlus','plusMember',
-    'banned','restricted','isAdmin','admin','authUid','authEmail',
+    'role','sysAdmin','sysAdminCodeHash','verified','special','plus','isPlus','plusMember',
+    'plusGrantedAt','plusGrantedBy','banned','bannedAt','bannedBy','restricted','isAdmin','admin','authUid','authEmail',
     'googleUid','googleEmail','appleUid','appleEmail'
   ];
 begin
@@ -35,6 +35,11 @@ begin
     if v_is_admin then return new; end if;
     if coalesce(new.data ->> 'authUid','') <> v_uid::text then
       raise exception 'Kullanıcı yalnızca kendi Auth kimliğiyle profil oluşturabilir.'
+        using errcode = '42501';
+    end if;
+    if coalesce(auth.jwt() ->> 'email','') <> ''
+       and lower(coalesce(new.data ->> 'authEmail','')) <> lower(auth.jwt() ->> 'email') then
+      raise exception 'Profil e-postası doğrulanmış oturum e-postasıyla eşleşmelidir.'
         using errcode = '42501';
     end if;
     if lower(coalesce(new.data ->> 'role','user')) not in ('','user','member') then
