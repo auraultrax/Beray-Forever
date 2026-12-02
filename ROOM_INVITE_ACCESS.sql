@@ -5,7 +5,7 @@ create or replace function public.aurax_join_room(p_room text)
 returns boolean
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_room_id text;
