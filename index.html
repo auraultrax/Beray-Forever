@@ -1626,7 +1626,7 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
                             <i class="fa-solid fa-door-open"></i>
                             <h2 style="margin-bottom: 20px;">Mevcut Odaya Bağlan</h2>
                             <input type="text" id="joinRoomName" class="input-box" placeholder="Oda Adı">
-                            <input type="password" id="joinRoomPass" class="input-box" placeholder="Oda Şifresi">
+                            <input type="text" id="joinRoomInvite" class="input-box" placeholder="Oda davet bağlantısı veya oda kodu">
                             <button class="btn" style="width: 100%;" onclick="joinRoom()">Giriş Yap</button>
                         </div>
 
@@ -1643,7 +1643,7 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
                             <i class="fa-solid fa-plus-circle"></i>
                             <h2 style="margin-bottom: 20px;">Yeni Oda Kur</h2>
                             <input type="text" id="newRoomName" class="input-box" placeholder="Oda Adı">
-                            <input type="password" id="newRoomPass" class="input-box" placeholder="Oda Şifresi">
+                            <p class="room-form-hint">Oda şifresi kullanılmaz. Katılım davet bağlantısıyla yapılır.</p>
                             <div class="room-create-options">
                                 <label class="room-option-card">
                                     <input type="checkbox" id="newRoomDrawingEnabled">
@@ -2139,8 +2139,8 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
                 <div style="padding:12px;border:1px solid var(--border);border-radius:14px;margin-bottom:12px;">
                     <div style="font-weight:800;margin-bottom:8px;"><i class="fa-solid fa-sliders"></i> Oda Ayarları</div>
                     <input id="roomDisplayNameInput" class="input-box" maxlength="60" placeholder="Oda adı">
-                    <input id="roomPasswordInput" class="input-box" maxlength="256" placeholder="Yeni oda şifresi" type="password" autocomplete="new-password">
-                    <button class="btn" style="width:100%;margin-top:4px;" onclick="saveRoomSettings()"><i class="fa-solid fa-floppy-disk"></i> Oda Adını ve Şifreyi Kaydet</button>
+                    <p class="room-form-hint">Forever odalarında şifre kullanılmaz.</p>
+                    <button class="btn" style="width:100%;margin-top:4px;" onclick="saveRoomSettings()"><i class="fa-solid fa-floppy-disk"></i> Oda Adını Kaydet</button>
                 </div>
                 <div id="roomFeatureSettings" class="room-feature-settings"></div>
                 <div id="roomMembersList"></div>
@@ -6580,17 +6580,17 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             try {
                 await backendReady;
                 const n = document.getElementById('newRoomName').value.trim();
-                const p = document.getElementById('newRoomPass').value;
+                const p = '';
                 const drawingEnabled = !!document.getElementById('newRoomDrawingEnabled')?.checked;
                 const youtubeEnabled = !!document.getElementById('newRoomYoutubeEnabled')?.checked;
-                if (!n || !p) return showToast("Oda adı ve şifre zorunludur.", "error");
+                if (!n) return showToast("Oda adı zorunludur.", "error");
                 // GÜVENLİK: Oda adında tehlikeli karakterlere izin verme (bkz. kullanıcı adı ile aynı gerekçe).
                 if (UNSAFE_CHARS_REGEX.test(n)) return showToast('Oda adında <, >, ", \', ` veya & karakterleri kullanılamaz.', 'error');
                 const roomRef = dataStore.collection('rooms').doc(n);
                 const existing = await roomRef.get();
                 if (existing.exists) return showToast("Bu isimde bir oda zaten mevcut.", "error");
                 await roomRef.set({
-                    password: p,
+                    password: null,
                     admin: currentUser,
                     ownerUid: (authService.currentUser && authService.currentUser.id) || null,
                     // Supabase RLS (aurax_base_owns_data) sahipliği ownerId/owner alanlarıyla doğrular;
@@ -6627,20 +6627,21 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
         async function joinRoom() {
             try {
                 await backendReady;
-                const n = document.getElementById('joinRoomName').value.trim();
-                const p = document.getElementById('joinRoomPass').value;
-                if (!n || !p) return showToast("Oda adı ve şifre zorunludur.", "error");
-                if (n.length > 120 || p.length > 256) return showToast("Oda adı veya şifre çok uzun.", "error");
+                const rawInvite = (document.getElementById('joinRoomInvite')?.value || '').trim();
+                if (!rawInvite) return showToast('Davet bağlantısı veya oda kodu girin.', 'error');
+                let n = rawInvite;
+                try { const parsed = new URL(rawInvite, location.origin); n = parsed.searchParams.get('room') || rawInvite; } catch (_) {}
+                if (!n || n.length > 180) return showToast('Davet bağlantısı geçersiz.', 'error');
 
                 // Oda kaydının tamamını (özellikle password/members/messages) istemciye indirmeden
                 // kimliksiz bir oda ID çözümü yapılır; şifre kontrolü yalnızca server-side RPC'dedir.
                 const { data: roomId, error: resolveError } = await supabaseClient.rpc('aurax_resolve_room_id', { p_room: n });
                 if (resolveError || !roomId) return showToast("Böyle bir oda bulunamadı.", "error");
-                const { data: joined, error: joinError } = await supabaseClient.rpc('aurax_join_room', { p_room: roomId, p_password: p });
+                const { data: joined, error: joinError } = await supabaseClient.rpc('aurax_join_room', { p_room: roomId });
                 if (joinError) throw joinError;
                 if (joined !== true) return showToast('Odaya katılınamadı. Şifreyi kontrol et.', 'error');
                 enterRoomUI(roomId);
-                document.getElementById('joinRoomPass').value = '';
+                document.getElementById('joinRoomInvite').value = '';
             } catch (e) {
                 console.error(e);
                 showToast("Odaya girilemedi: " + (e.code || e.message), "error");
@@ -6650,21 +6651,19 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
         async function saveRoomSettings() {
             if (!activeRoom || !activeRoomData || !isRoomAdmin(activeRoomData)) return showToast('Bu işlem yalnızca oda yöneticisi içindir.', 'error');
             const nextName = (document.getElementById('roomDisplayNameInput')?.value || '').trim();
-            const nextPassword = document.getElementById('roomPasswordInput')?.value || '';
-            if (!nextName || !nextPassword) return showToast('Oda adı ve şifre zorunludur.', 'error');
+            if (!nextName) return showToast('Oda adı zorunludur.', 'error');
             if (UNSAFE_CHARS_REGEX.test(nextName)) return showToast('Oda adında özel HTML karakterleri kullanılamaz.', 'error');
             try {
                 const named = await dataStore.collection('rooms').where('displayName', '==', nextName).limit(5).get();
                 const conflict = named.docs.find(d => d.id !== activeRoom);
                 if (conflict) return showToast('Bu isimde başka bir oda zaten mevcut.', 'error');
-                await dataStore.collection('rooms').doc(activeRoom).update({ displayName: nextName, password: nextPassword });
+                await dataStore.collection('rooms').doc(activeRoom).update({ displayName: nextName });
                 activeRoomData.displayName = nextName;
                 delete activeRoomData.password;
-                document.getElementById('roomPasswordInput').value = '';
                 document.getElementById('activeRoomTitle').innerText = nextName;
                 renderRoomList();
                 renderRoomMembersPanel();
-                showToast('Oda adı ve şifresi güncellendi.', 'success');
+                showToast('Oda adı güncellendi.', 'success');
             } catch (e) {
                 console.error('ODA AYARLARI HATASI:', e);
                 showToast('Oda ayarları güncellenemedi: ' + (e.code || e.message), 'error');
