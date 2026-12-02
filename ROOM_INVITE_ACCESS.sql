@@ -99,7 +99,7 @@ begin
   if auth.uid() is null or not public.aurax_base_is_plus_user(auth.uid()) then
     raise exception 'Forever Plus membership required.' using errcode = '42501';
   end if;
-  if p_room is null or length(p_room) > 120
+  if p_room is null or length(p_room) > 120 or p_decoration is null
      or p_decoration not in ('', 'party', 'grass', 'neon') then
     raise exception 'Invalid room decoration.' using errcode = '22023';
   end if;
