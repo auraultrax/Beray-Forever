@@ -8521,7 +8521,8 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 c.style.removeProperty('--bubble-text');
             }
         }
-        function shareRoomInvite(){if(!activeRoom)return;const u=new URL(location.href);u.searchParams.set('room',activeRoom);const d={title:'Forever oda daveti',text:'Forever odama katıl:',url:u.toString()};if(navigator.share)navigator.share(d).catch(e=>{if(e.name!=='AbortError')navigator.clipboard?.writeText(u.toString()).then(()=>showToast('Oda bağlantısı kopyalandı.'));});else navigator.clipboard?.writeText(u.toString()).then(()=>showToast('Oda bağlantısı kopyalandı.'));}
+        window.addEventListener('DOMContentLoaded',function(){try{const room=new URLSearchParams(location.search).get('room');const input=document.getElementById('joinRoomInvite');if(room&&input){input.value=room;}}catch(_){}});
+function shareRoomInvite(){if(!activeRoom)return;const u=new URL(location.href);u.searchParams.set('room',activeRoom);const d={title:'Forever oda daveti',text:'Forever odama katıl:',url:u.toString()};if(navigator.share)navigator.share(d).catch(e=>{if(e.name!=='AbortError')navigator.clipboard?.writeText(u.toString()).then(()=>showToast('Oda bağlantısı kopyalandı.'));});else navigator.clipboard?.writeText(u.toString()).then(()=>showToast('Oda bağlantısı kopyalandı.'));}
 async function shareRoomMessage(id){
  const m=(activeRoomData?.messages||[]).find(x=>String(x.id)===String(id));if(!m)return;
  const roomUrl=new URL(location.href);roomUrl.searchParams.set('room',activeRoom);
