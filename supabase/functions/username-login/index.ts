@@ -8,6 +8,18 @@ const corsHeaders = {
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') || '';
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
 const AUTH_API_KEY = Deno.env.get('SUPABASE_ANON_KEY') || Deno.env.get('SUPABASE_PUBLISHABLE_KEY') || '';
+async function rateKey(secret: string, value: string): Promise<string> {
+  const bytes = new TextEncoder().encode(secret + ':' + value);
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+async function consumeLimit(admin: any, secret: string, value: string, max: number, windowSeconds: number) {
+  const key_hash = await rateKey(secret, value);
+  return await admin.rpc('aurax_consume_rate_limit', {
+    p_key_hash: key_hash, p_max_attempts: max, p_window_seconds: windowSeconds,
+  });
+}
+
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { ...corsHeaders, 'Content-Type': 'application/json; charset=utf-8' },
 });
@@ -29,6 +41,16 @@ Deno.serve(async (req) => {
     }
 
     const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+    const ip = (req.headers.get('cf-connecting-ip') || req.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim().slice(0, 100);
+    const ipLimit = await consumeLimit(admin, SERVICE_KEY, 'username-login:ip:' + ip, 20, 900);
+    const userLimit = await consumeLimit(admin, SERVICE_KEY, 'username-login:user:' + ip + ':' + username.toLowerCase(), 6, 900);
+    if (ipLimit.error || userLimit.error) {
+      console.error('username-login rate limiter unavailable:', ipLimit.error?.message || userLimit.error?.message);
+      return json({ error: 'Giriş güvenlik kontrolü şu anda kullanılamıyor. Biraz sonra tekrar deneyin.' }, 503);
+    }
+    if (ipLimit.data?.allowed !== true || userLimit.data?.allowed !== true) {
+      return json({ error: 'Çok fazla giriş denemesi yapıldı. 15 dakika sonra tekrar deneyin.' }, 429);
+    }
     const { data: identity, error: lookupError } = await admin.rpc('aurax_lookup_username_login', { p_username: username });
     if (lookupError) {
       console.error('username-login kullanıcı sorgusu başarısız:', lookupError.code, lookupError.message);
