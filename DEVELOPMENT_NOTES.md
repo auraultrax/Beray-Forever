@@ -28,3 +28,14 @@ The existing `SUPABASE_TUM_KURULUM.sql` defines the password-based `aurax_join_r
 - User-specific accent-color choices remain local to that user's device. Shared room decorations are stored through the Plus RPC.
 - The 12 Elite sticker SVGs use gradients and layered lighting; the UI applies a subtle CSS float animation to sticker previews and chat stickers. This is presentation animation, not a frame-by-frame animated sticker asset.
 - Run end-to-end tests for room creation, password join, room-name changes, password changes, link prefill, existing members, room locks, system locks, restricted users, admin controls, image/video sharing, iOS Safari and Android Chrome before production release.
+
+
+## Reklam kampanyası düzeltmesi
+
+- The client calls `aurax_set_post_ad` when A_UR_A_XX publishes or toggles a campaign, and `aurax_record_ad_impression` when a feed viewer is eligible.
+- These two RPCs were missing from the SQL files in the repository. The new `SUPABASE_REKLAM_SISTEMI.sql` migration creates them and secures them to the authenticated A_UR_A_XX admin for campaign changes.
+- Daily impression reservations are atomic, capped at 1–50 per campaign per UTC day, and limited to one impression per viewer per campaign per UTC day.
+- The consolidated `SUPABASE_TUM_KURULUM.sql` now includes the same migration for fresh installs.
+- The post composer now tells the admin when the post was saved but the ad campaign could not be activated, instead of silently leaving a normal post and encouraging a duplicate retry.
+- The visible login-screen ownership line now reads **“Tüm Hakları Beray'a Saklıdır.”**
+- The SQL migration has been committed but must still be executed in the correct Forever Supabase project. No live Supabase execution or end-to-end browser test is claimed.
