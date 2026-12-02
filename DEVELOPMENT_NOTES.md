@@ -4,7 +4,7 @@ The latest correction on `main` keeps the existing room-name/password workflow i
 
 - Creating a room requires both **room name** and **room password**; both are saved with the room.
 - Joining a room requires **room name + room password** and calls the existing `aurax_join_room(text, text)` RPC.
-- Room settings let the room administrator rename the room and optionally set a new password.
+- Room settings let the room administrator rename the room and optionally set a new password. If a room was created during the temporary passwordless version and has no password, its administrator can set one here.
 - A shared room link fills in the room name only. The recipient must still enter the room password; the link does not grant access by itself.
 - The paper-plane button next to users in follow/search lists has been removed. The ordinary Follow / Following button remains.
 - Room header includes native share-sheet invitation sharing. Media messages still attempt to share the actual image/video file through Web Share API when the browser permits it, otherwise share/copy a URL.
