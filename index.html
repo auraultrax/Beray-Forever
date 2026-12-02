@@ -408,6 +408,15 @@
         .chat-msg.me { align-self: flex-end; }
         .msg-bubble { padding: 12px 18px; border-radius: 18px; position: relative; cursor: pointer; transition: transform 0.15s; word-wrap: break-word; font-size: 1rem; line-height: 1.4; }
         .msg-bubble:active { transform: scale(0.98); }
+
+.chat-msg{width:100%;min-width:0}
+.msg-bubble{display:inline-block;width:fit-content;min-width:0;max-width:min(78vw,680px);font-family:Calibri,Arial,sans-serif!important;font-size:13px!important;line-height:1.42}
+.msg-bubble *{font-family:Calibri,Arial,sans-serif}
+.room-form-hint{color:var(--text-muted);font-size:13px;margin:0 0 14px}
+#chatContainer.room-decor-party{background-image:radial-gradient(circle at 12% 18%,#f472b6 0 3px,transparent 4px),radial-gradient(circle at 78% 24%,#fbbf24 0 4px,transparent 5px),radial-gradient(circle at 35% 72%,#60a5fa 0 3px,transparent 4px),linear-gradient(145deg,#1b1030,#08070d)}
+#chatContainer.room-decor-grass{background-image:linear-gradient(180deg,rgba(10,35,20,.18),rgba(7,35,17,.65)),repeating-linear-gradient(100deg,transparent 0 8px,rgba(74,222,128,.08) 9px 10px),linear-gradient(180deg,#12251b,#07110b)}
+#chatContainer.room-decor-neon{background-image:radial-gradient(ellipse at 50% 0%,rgba(168,85,247,.28),transparent 60%),linear-gradient(160deg,#090611,#160b28)}
+
         .others .msg-bubble { background: var(--bg-surface-hover); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
         .me .msg-bubble { background: var(--primary); color: white; border-bottom-right-radius: 4px; }
         
@@ -2061,7 +2070,22 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
             </div>
             <div class="rt-section-title">Arka plan (yalnızca uzay temaları)</div>
             <div class="rt-space-grid" id="rtSpaceGrid"></div>
-            <div class="rt-section-title">Konuşma baloncuğu ayarları</div>
+            <div class="rt-section-title">Oda süslemeleri · Forever Plus</div>
+<div class="rt-decoration-grid">
+<button type="button" onclick="setRoomDecoration('party')">🎉 Parti</button>
+<button type="button" onclick="setRoomDecoration('grass')">🌿 Çimen</button>
+<button type="button" onclick="setRoomDecoration('neon')">✨ Neon</button>
+<button type="button" onclick="setRoomDecoration('')">Temizle</button>
+</div>
+<div class="rt-section-title">Uygulama rengi · Forever Plus</div>
+<div class="rt-accent-grid">
+<button type="button" onclick="setForeverAccent('#8b5cf6')">Mor</button>
+<button type="button" onclick="setForeverAccent('#0ea5e9')">Mavi</button>
+<button type="button" onclick="setForeverAccent('#10b981')">Zümrüt</button>
+<button type="button" onclick="setForeverAccent('#ec4899')">Pembe</button>
+<button type="button" onclick="setForeverAccent('#f59e0b')">Amber</button>
+</div>
+<div class="rt-section-title">Konuşma baloncuğu ayarları</div>
             <label class="rt-toggle"><input type="checkbox" id="rtTransparent" onchange="setRoomThemeTransparent(this.checked)"> Şeffaf mod (baloncuklar kapanır, mesajlar arka planın üstüne yazılır)</label>
             <div id="rtBubbleBox">
                 <div id="rtPlusShapeControls" class="rt-plus-shape-controls" style="display:none;">
@@ -7636,7 +7660,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 // MESAJ MENÜSÜ: Yanıtla/Kopyala (herkes), Düzenle/Sil (kendi mesajı),
                 // Sabitle ve moderasyon (yalnızca oda admini/yöneticisi). Moderasyon hem
                 // uzun basmayla hem de masaüstü mesaj menüsündeki 'Yönetim' seçeneğinden açılır.
-                let menuItems = `<button onclick="copyChatMessage(${safeJsArg(m.id)})"><i class="fa-regular fa-copy"></i> Kopyala</button><button onclick="msgReply(${safeJsArg(m.id)})"><i class="fa-solid fa-reply"></i> Yanıtla</button>`
+                let menuItems = `<button onclick="shareRoomMessage(${safeJsArg(m.id)})"><i class="fa-solid fa-share-nodes"></i> Paylaş</button><button onclick="copyChatMessage(${safeJsArg(m.id)})"><i class="fa-regular fa-copy"></i> Kopyala</button><button onclick="msgReply(${safeJsArg(m.id)})"><i class="fa-solid fa-reply"></i> Yanıtla</button>`
                     + (me ? `<button onclick="msgEdit(${safeJsArg(m.id)})"><i class="fa-solid fa-pen"></i> Düzenle</button><button class="danger" onclick="msgDeleteOwn(${safeJsArg(m.id)})"><i class="fa-solid fa-trash"></i> Sil</button>` : '')
                     + (roomIsAdmin ? (r.pinnedMessageId === m.id
                         ? `<button onclick="unpinRoomMessage()"><i class="fa-solid fa-thumbtack"></i> Sabitlemeyi Kaldır</button>`
@@ -8478,6 +8502,8 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             const c = document.getElementById('chatContainer');
             if (!c) return;
             const t = getRoomTheme();
+            applyForeverAccent();
+            try { const d=localStorage.getItem("forever_room_decor_"+encodeURIComponent(String(currentUser||"")))||""; c.classList.remove("room-decor-party","room-decor-grass","room-decor-neon"); if(isPlusMember() && ["party","grass","neon"].includes(d)) c.classList.add("room-decor-"+d); } catch(_) {}
             ROOM_SPACE_THEMES.forEach(s => c.classList.remove(s.id));
             c.classList.remove('bubble-transparent', 'bubble-custom', ...['pill','square','cloud','soft','wave','jelly','ticket','comic','capsule','petal'].map(x => `bubble-shape-${x}`));
             if (t.space && ROOM_SPACE_THEMES.some(s => s.id === t.space && (!s.plusOnly || isPlusMember()))) c.classList.add(t.space);
@@ -8493,7 +8519,12 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 c.style.removeProperty('--bubble-text');
             }
         }
-        function openRoomThemePanel() {
+        function shareRoomInvite(){if(!activeRoom)return;const u=new URL(location.href);u.searchParams.set('room',activeRoom);const d={title:'Forever oda daveti',text:'Forever odama katıl:',url:u.toString()};if(navigator.share)navigator.share(d).catch(e=>{if(e.name!=='AbortError')navigator.clipboard?.writeText(u.toString()).then(()=>showToast('Oda bağlantısı kopyalandı.'));});else navigator.clipboard?.writeText(u.toString()).then(()=>showToast('Oda bağlantısı kopyalandı.'));}
+async function shareRoomMessage(id){const m=(activeRoomData?.messages||[]).find(x=>String(x.id)===String(id));if(!m)return;const u=new URL(location.href);u.searchParams.set('room',activeRoom);const d={title:'Forever paylaşımı',text:String(m.text||(m.video?'Forever video paylaşımı':m.img?'Forever görsel paylaşımı':'Forever mesajı')).slice(0,900),url:m.img||m.video||u.toString()};try{if(navigator.share)await navigator.share(d);else{await navigator.clipboard.writeText(d.text+' '+d.url);showToast('Paylaşım bağlantısı kopyalandı.');}}catch(e){if(e.name!=='AbortError')showToast('Paylaşım yapılamadı.','error');}}
+function setRoomDecoration(kind){if(!isPlusMember())return showToast('Oda süslemeleri Forever Plus üyelerine özeldir.','error');if(!['','party','grass','neon'].includes(kind))return;const c=document.getElementById('chatContainer');if(!c)return;c.classList.remove('room-decor-party','room-decor-grass','room-decor-neon');if(kind)c.classList.add('room-decor-'+kind);try{localStorage.setItem('forever_room_decor_'+encodeURIComponent(String(currentUser||'')),kind);}catch(_){}}
+function setForeverAccent(color){if(!isPlusMember())return showToast('Özel uygulama renkleri Forever Plus üyelerine özeldir.','error');if(!/^#[0-9a-f]{6}$/i.test(color))return;document.documentElement.style.setProperty('--primary',color);document.documentElement.style.setProperty('--primary-hover',color);try{localStorage.setItem('forever_plus_accent_'+encodeURIComponent(String(currentUser||'')),color);}catch(_){}}
+function applyForeverAccent(){let color='#8b5cf6';if(isPlusMember()){try{const v=localStorage.getItem('forever_plus_accent_'+encodeURIComponent(String(currentUser||'')));if(/^#[0-9a-f]{6}$/i.test(v||''))color=v;}catch(_){}}document.documentElement.style.setProperty('--primary',color);document.documentElement.style.setProperty('--primary-hover',color);}
+function openRoomThemePanel() {
             renderRoomThemePanel();
             document.getElementById('roomThemeOverlay')?.classList.add('show');
         }
