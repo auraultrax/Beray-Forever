@@ -6,14 +6,14 @@ The following UI/code changes are committed to `main`:
 - Room creation and room-name settings no longer request a password. Existing rooms may still contain legacy password data, but the new invite join RPC does not check it.
 - Room header includes native share-sheet invitation sharing.
 - Message menu includes share; media messages attempt to share the actual image/video file through Web Share API when the browser permits it, otherwise share/copy a URL.
-- Plus room decoration choices: party, grass and neon; user-specific accent-color choices; default remains black/purple.
+- Plus room decoration choices: party, grass and neon, saved to the shared room record through an authorized RPC so every room member sees them; user-specific accent-color choices remain local to the user's device; default remains black/purple.
 - Message bubble sizing and typography are adjusted to compact width and 13px Calibri.
 - Message actions can be revealed by swiping left; the ellipsis control is hidden.
 - Added 12 Elite sticker SVG assets and an Elite 3D category to the Plus sticker pack.
 
 ## Required Supabase step
 
-Run `ROOM_INVITE_ACCESS.sql` in the correct Forever Supabase project's SQL Editor. This creates the authenticated `aurax_join_room(text)` function, which validates a 32-character random invite token, checks room/system locks and account restrictions, adds the member, and returns the room ID. Without that migration, passwordless room joining will fail because the old RPC requires `p_password`.
+Run `ROOM_INVITE_ACCESS.sql` in the correct Forever Supabase project's SQL Editor. This creates the authenticated `aurax_join_room(text)` function, which validates a 32-character random invite token, checks room/system locks and account restrictions, adds the member, and returns the room ID. It also adds `aurax_set_room_decoration(text,text)`, which lets Plus members set a shared room decoration. Without that migration, passwordless room joining will fail because the old RPC requires `p_password`.
 
 ## Important limitations / follow-up
 
