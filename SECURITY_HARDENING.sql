@@ -226,6 +226,75 @@ end $$;
 revoke all on function public.aurax_username_available(text) from public, anon;
 grant execute on function public.aurax_username_available(text) to authenticated, service_role;
 
+
+-- 5) Atomic rate-limit storage for public pre-auth Edge Functions.
+create table if not exists public.auth_rate_limits (
+  key_hash text primary key check (key_hash ~ '^[0-9a-f]{64}
+
+-- AFTER APPLYING:
+-- 1. Test two ordinary accounts: neither can read the other's messages/notifications.
+-- 2. Try changing your own users.data.role to 'admin': it must fail.
+-- 3. Confirm admin can still read reports and manage restrictions.
+-- 4. Test signup, profile edit, DM send/read, notifications, push token registration.
+-- 5. Review Storage bucket policies separately; this migration does not modify Storage.
+),
+  window_started_at timestamptz not null default now(),
+  attempts integer not null default 0 check (attempts >= 0),
+  updated_at timestamptz not null default now()
+);
+alter table public.auth_rate_limits enable row level security;
+revoke all on table public.auth_rate_limits from public, anon, authenticated;
+grant select, insert, update, delete on table public.auth_rate_limits to service_role;
+
+create or replace function public.aurax_consume_rate_limit(
+  p_key_hash text,
+  p_max_attempts integer default 10,
+  p_window_seconds integer default 900
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_attempts integer;
+  v_started timestamptz;
+  v_now timestamptz := clock_timestamp();
+  v_window integer := greatest(60, least(coalesce(p_window_seconds,900), 86400));
+  v_max integer := greatest(1, least(coalesce(p_max_attempts,10), 500));
+begin
+  if p_key_hash is null or p_key_hash !~ '^[0-9a-f]{64}
+
+-- AFTER APPLYING:
+-- 1. Test two ordinary accounts: neither can read the other's messages/notifications.
+-- 2. Try changing your own users.data.role to 'admin': it must fail.
+-- 3. Confirm admin can still read reports and manage restrictions.
+-- 4. Test signup, profile edit, DM send/read, notifications, push token registration.
+-- 5. Review Storage bucket policies separately; this migration does not modify Storage.
+ then
+    raise exception 'Invalid rate-limit key.' using errcode = '22023';
+  end if;
+  insert into public.auth_rate_limits(key_hash, window_started_at, attempts, updated_at)
+  values (p_key_hash, v_now, 1, v_now)
+  on conflict (key_hash) do update
+    set window_started_at = case
+          when public.auth_rate_limits.window_started_at <= v_now - make_interval(secs => v_window)
+          then v_now else public.auth_rate_limits.window_started_at end,
+        attempts = case
+          when public.auth_rate_limits.window_started_at <= v_now - make_interval(secs => v_window)
+          then 1 else public.auth_rate_limits.attempts + 1 end,
+        updated_at = v_now
+  returning attempts, window_started_at into v_attempts, v_started;
+  return jsonb_build_object(
+    'allowed', v_attempts <= v_max,
+    'remaining', greatest(0, v_max - v_attempts),
+    'retry_after_seconds', greatest(0, ceil(extract(epoch from (v_started + make_interval(secs => v_window) - v_now)))::integer)
+  );
+end;
+$;
+revoke all on function public.aurax_consume_rate_limit(text, integer, integer) from public, anon, authenticated;
+grant execute on function public.aurax_consume_rate_limit(text, integer, integer) to service_role;
+
 notify pgrst, 'reload schema';
 commit;
 
