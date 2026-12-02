@@ -116,7 +116,7 @@ begin
 
     for p in
       select policyname from pg_policies
-      where schemaname = 'public' and tablename = t and cmd in ('SELECT','ALL')
+      where schemaname = 'public' and tablename = t
     loop
       execute format('drop policy if exists %I on public.%I', p.policyname, t);
     end loop;
