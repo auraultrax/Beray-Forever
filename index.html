@@ -4993,6 +4993,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 setTimeout(() => { authOverlayEl.style.display = 'none'; authOverlayEl.classList.remove('auth-leaving'); }, 340);
             } else if (authOverlayEl) { authOverlayEl.style.display = 'none'; }
             document.getElementById('app').style.display = 'grid';
+            applyForeverAccent();
             
             setAvatarElement('sidebarAvatar', currentUser);
             setAvatarElement('mobileTopAvatar', currentUser);
