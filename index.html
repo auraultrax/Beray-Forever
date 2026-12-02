@@ -408,6 +408,7 @@
         .chat-msg.me { align-self: flex-end; }
         .msg-bubble { padding: 12px 18px; border-radius: 18px; position: relative; cursor: pointer; transition: transform 0.15s; word-wrap: break-word; font-size: 1rem; line-height: 1.4; }
         .msg-bubble:active { transform: scale(0.98); }
+.msg-menu-btn{display:none!important}.msg-menu-wrap .msg-menu{display:none}.msg-menu-wrap .msg-menu.show{display:flex}.chat-msg.swipe-menu-open .msg-menu{display:flex}.emoji-only-message .msg-bubble{font-family:system-ui,sans-serif!important;font-size:clamp(34px,7vw,54px)!important;line-height:1.15;padding:4px 7px}
 
 .chat-msg{width:100%;min-width:0}
 .msg-bubble{display:inline-block;width:fit-content;min-width:0;max-width:min(78vw,680px);font-family:Calibri,Arial,sans-serif!important;font-size:13px!important;line-height:1.42}
@@ -7650,7 +7651,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 const vid = isSafeMediaUrl(m.video) ? `<video src="${escapeHTML(m.video)}" class="chat-img" controls playsinline preload="metadata"></video>` : '';
                 const admin = m.author === r.admin ? `<i class="fa-solid fa-crown msg-admin-badge"></i>` : '';
                 const verified = userBadges(m.author);
-                const evts = `onmousedown="startPress(${safeJsArg(m.id)})" onmouseup="endPress()" onmouseleave="endPress()" ontouchstart="startPress(${safeJsArg(m.id)})" ontouchend="endPress()"`;
+                const evts = `onmousedown="startPress(${safeJsArg(m.id)})" onmouseup="endPress()" onmouseleave="endPress()" ontouchstart="startPress(${safeJsArg(m.id)})" ontouchend="endPress()" onpointerdown="messageSwipeStart(event,${safeJsArg(m.id)})" onpointerup="messageSwipeEnd(event,${safeJsArg(m.id)})"`;
 
                 // YANITLANAN MESAJ ALINTISI
                 const quote = m.replyTo ? `<div class="msg-quote"><strong>@${escapeHTML(m.replyTo.author)}</strong>${escapeHTML(m.replyTo.text || '')}</div>` : '';
@@ -8975,7 +8976,10 @@ function openRoomThemePanel() {
         }
 
         /* --- IOS ACTION SHEET (UZUN BASMA KOŞULLARI) --- */
-        function startPress(msgId) {
+        function messageSwipeStart(event,id){const el=document.getElementById('chatMsg_'+id);if(!el)return;el.dataset.swipeX=String(event.clientX);el.dataset.swipeY=String(event.clientY);}
+function messageSwipeEnd(event,id){const el=document.getElementById('chatMsg_'+id);if(!el)return;const dx=event.clientX-Number(el.dataset.swipeX||event.clientX);const dy=event.clientY-Number(el.dataset.swipeY||event.clientY);if(dx < -55 && Math.abs(dx)>Math.abs(dy)*1.25){document.querySelectorAll('.chat-msg.swipe-menu-open').forEach(x=>x.classList.remove('swipe-menu-open'));el.classList.add('swipe-menu-open');const menu=el.querySelector('.msg-menu');if(menu)menu.classList.add('show');}}
+document.addEventListener('click',function(e){if(!e.target.closest('.chat-msg'))document.querySelectorAll('.chat-msg.swipe-menu-open').forEach(x=>x.classList.remove('swipe-menu-open'));});
+function startPress(msgId) {
             const r = activeRoomData;
             if (!isRoomAdmin(r)) return;
             
