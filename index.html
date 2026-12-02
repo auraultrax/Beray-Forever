@@ -6618,6 +6618,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 const existing = await roomRef.get();
                 if (existing.exists) return showToast("Bu isimde bir oda zaten mevcut.", "error");
                 await roomRef.set({
+                    inviteToken: createRoomInviteToken(),
                     password: null,
                     admin: currentUser,
                     ownerUid: (authService.currentUser && authService.currentUser.id) || null,
@@ -6657,17 +6658,12 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 await backendReady;
                 const rawInvite = (document.getElementById('joinRoomInvite')?.value || '').trim();
                 if (!rawInvite) return showToast('Davet bağlantısı veya oda kodu girin.', 'error');
-                let n = rawInvite;
-                try { const parsed = new URL(rawInvite, location.origin); n = parsed.searchParams.get('room') || rawInvite; } catch (_) {}
-                if (!n || n.length > 180) return showToast('Davet bağlantısı geçersiz.', 'error');
-
-                // Oda kaydının tamamını istemciye indirmeden oda kimliği çözülür.
-                // Katılım; sunucu tarafında oturum, oda kilidi ve hesap kısıtları kontrol edilerek yapılır.
-                const { data: roomId, error: resolveError } = await supabaseClient.rpc('aurax_resolve_room_id', { p_room: n });
-                if (resolveError || !roomId) return showToast("Böyle bir oda bulunamadı.", "error");
-                const { data: joined, error: joinError } = await supabaseClient.rpc('aurax_join_room', { p_room: roomId });
+                let token = rawInvite;
+                try { const parsed = new URL(rawInvite, location.origin); token = parsed.searchParams.get('invite') || rawInvite; } catch (_) {}
+                if (!/^[a-f0-9]{32}$/.test(token)) return showToast('Davet bağlantısı geçersiz.', 'error');
+                const { data: roomId, error: joinError } = await supabaseClient.rpc('aurax_join_room', { p_room: token });
                 if (joinError) throw joinError;
-                if (joined !== true) return showToast('Odaya katılınamadı. Davet bağlantısını veya oda erişim durumunu kontrol et.', 'error');
+                if (!roomId) return showToast('Davet geçersiz, oda kapalı veya katılım yetkiniz yok.', 'error');
                 enterRoomUI(roomId);
                 document.getElementById('joinRoomInvite').value = '';
             } catch (e) {
@@ -8526,10 +8522,11 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             }
         }
         window.addEventListener('DOMContentLoaded',function(){try{const room=new URLSearchParams(location.search).get('room');const input=document.getElementById('joinRoomInvite');if(room&&input){input.value=room;}}catch(_){}});
-function shareRoomInvite(){if(!activeRoom)return;const u=new URL(location.href);u.searchParams.set('room',activeRoom);const d={title:'Forever oda daveti',text:'Forever odama katıl:',url:u.toString()};if(navigator.share)navigator.share(d).catch(e=>{if(e.name!=='AbortError')navigator.clipboard?.writeText(u.toString()).then(()=>showToast('Oda bağlantısı kopyalandı.'));});else navigator.clipboard?.writeText(u.toString()).then(()=>showToast('Oda bağlantısı kopyalandı.'));}
+function createRoomInviteToken(){const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');}
+async function shareRoomInvite(){if(!activeRoom||!activeRoomData)return;let token=activeRoomData.inviteToken;if(!token){if(!isRoomAdmin(activeRoomData))return showToast('Davet bağlantısını oda yöneticisi oluşturabilir.','error');token=createRoomInviteToken();try{await dataStore.collection('rooms').doc(activeRoom).update({inviteToken:token});activeRoomData.inviteToken=token;}catch(e){return showToast('Davet bağlantısı oluşturulamadı.','error');}}const u=new URL(location.href);u.searchParams.delete('room');u.searchParams.set('invite',token);const d={title:'Forever oda daveti',text:'Forever odama katıl:',url:u.toString()};if(navigator.share){try{await navigator.share(d);}catch(e){if(e.name!=='AbortError')navigator.clipboard?.writeText(u.toString()).then(()=>showToast('Oda bağlantısı kopyalandı.'));}}else navigator.clipboard?.writeText(u.toString()).then(()=>showToast('Oda bağlantısı kopyalandı.'));}
 async function shareRoomMessage(id){
  const m=(activeRoomData?.messages||[]).find(x=>String(x.id)===String(id));if(!m)return;
- const roomUrl=new URL(location.href);roomUrl.searchParams.set('room',activeRoom);
+ const roomUrl=new URL(location.href);roomUrl.searchParams.delete('room');if(activeRoomData?.inviteToken)roomUrl.searchParams.set('invite',activeRoomData.inviteToken);
  const text=String(m.text||(m.video?'Forever video paylaşımı':m.img?'Forever görsel paylaşımı':'Forever mesajı')).slice(0,900);
  const mediaUrl=m.img||m.video||'';
  try{
