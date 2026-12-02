@@ -10,10 +10,10 @@
 <circle cx="256" cy="246" r="172" fill="none" stroke="url(#glass)" stroke-width="3"/>
 <path d="M100 180 Q170 45 300 78 Q385 96 415 178" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="13" stroke-linecap="round"/>
 <path d="M115 310 Q170 390 300 392" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="9" stroke-linecap="round"/>
-<g filter="url(#glow)"><text x="256" y="304" text-anchor="middle" font-size="178" font-family="Apple Color Emoji,Segoe UI Emoji,Noto Color Emoji,sans-serif">💜</text></g>
+<g filter="url(#glow)"><text x="256" y="304" text-anchor="middle" font-size="178" font-family="Apple Color Emoji,Segoe UI Emoji,Noto Color Emoji,sans-serif">💜<animate attributeName="opacity" values="1;.88;1" dur="2.8s" repeatCount="indefinite"/></text></g>
 <circle cx="140" cy="132" r="9" fill="#fff"/><circle cx="372" cy="132" r="6" fill="#fff" opacity=".8"/><circle cx="390" cy="330" r="10" fill="#fff" opacity=".7"/>
 <path d="M80 245 l20 -7 7 -20 7 20 20 7 -20 7 -7 20 -7 -20z" fill="#fff" opacity=".9"/>
 <path d="M370 220 l13 -5 5 -13 5 13 13 5 -13 5 -5 13 -5 -13z" fill="#fff" opacity=".85"/>
 <rect x="116" y="440" width="280" height="42" rx="21" fill="#080817" fill-opacity=".62" stroke="#fff" stroke-opacity=".35"/>
-<text x="256" y="468" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="20" font-weight="700" letter-spacing="1.4">NEON HEARTBEAT</text>
+<text x="256" y="468" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="20" font-weight="700" letter-spacing="1.4">NEON HEARTBEAT<animate attributeName="opacity" values="1;.88;1" dur="2.8s" repeatCount="indefinite"/></text>
 </svg>
