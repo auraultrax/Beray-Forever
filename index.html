@@ -1638,7 +1638,8 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
                             <i class="fa-solid fa-door-open"></i>
                             <h2 style="margin-bottom: 20px;">Mevcut Odaya Bağlan</h2>
                             
-                            <input type="text" id="joinRoomInvite" class="input-box" placeholder="Oda davet bağlantısı veya oda kodu">
+                            <input type="text" id="joinRoomInvite" class="input-box" placeholder="Oda adı veya oda bağlantısı" autocomplete="off">
+                            <input type="password" id="joinRoomPassword" class="input-box" placeholder="Oda Şifresi" autocomplete="current-password">
                             <button class="btn" style="width: 100%;" onclick="joinRoom()">Giriş Yap</button>
                         </div>
 
@@ -1654,8 +1655,9 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
                         <div class="room-form-card">
                             <i class="fa-solid fa-plus-circle"></i>
                             <h2 style="margin-bottom: 20px;">Yeni Oda Kur</h2>
-                            <input type="text" id="newRoomName" class="input-box" placeholder="Oda Adı">
-                            <p class="room-form-hint">Oda şifresi kullanılmaz. Katılım davet bağlantısıyla yapılır.</p>
+                            <input type="text" id="newRoomName" class="input-box" placeholder="Oda Adı" maxlength="60">
+                            <input type="password" id="newRoomPassword" class="input-box" placeholder="Oda Şifresi" autocomplete="new-password">
+                            <p class="room-form-hint">Odaya oda adı ve şifresiyle katılınır. Paylaşılan bağlantı oda adını doldurur; şifre yine istenir.</p>
                             <div class="room-create-options">
                                 <label class="room-option-card">
                                     <input type="checkbox" id="newRoomDrawingEnabled">
@@ -2167,8 +2169,9 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
                 <div style="padding:12px;border:1px solid var(--border);border-radius:14px;margin-bottom:12px;">
                     <div style="font-weight:800;margin-bottom:8px;"><i class="fa-solid fa-sliders"></i> Oda Ayarları</div>
                     <input id="roomDisplayNameInput" class="input-box" maxlength="60" placeholder="Oda adı">
-                    <p class="room-form-hint">Forever odalarında şifre kullanılmaz.</p>
-                    <button class="btn" style="width:100%;margin-top:4px;" onclick="saveRoomSettings()"><i class="fa-solid fa-floppy-disk"></i> Oda Adını Kaydet</button>
+                    <input id="roomPasswordInput" class="input-box" type="password" autocomplete="new-password" placeholder="Yeni oda şifresi (değiştirmek için)">
+                    <p class="room-form-hint">Şifreyi değiştirmek istemiyorsanız alanı boş bırakın.</p>
+                    <button class="btn" style="width:100%;margin-top:4px;" onclick="saveRoomSettings()"><i class="fa-solid fa-floppy-disk"></i> Oda Ayarlarını Kaydet</button>
                 </div>
                 <div id="roomFeatureSettings" class="room-feature-settings"></div>
                 <div id="roomMembersList"></div>
@@ -4324,13 +4327,14 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             if (n.type === 'draw' && n.roomId) {
                 switchView('odalar');
                 if (db.rooms[n.roomId]) { enterRoomUI(n.roomId); setTimeout(openDrawPanel, 250); }
-            } else if (n.type === 'room_invite' && n.roomInviteToken) {
+            } else if (n.type === 'room_invite' && (n.roomName || n.roomId)) {
                 switchView('odalar');
                 document.getElementById('roomSelectionArea').style.display = 'block';
                 document.getElementById('roomChatArea').style.display = 'none';
                 selectRoomTab('join');
-                document.getElementById('joinRoomInvite').value = n.roomInviteToken;
-                showToast('Şifresiz oda daveti hazır. Giriş Yap ile katıl.');
+                document.getElementById('joinRoomInvite').value = n.roomName || n.roomId;
+                document.getElementById('joinRoomPassword').value = '';
+                showToast('Oda adı hazır. Katılmak için oda şifresini gir.');
             } else if (n.type === 'room_invite_request' && n.from) {
                 sendRoomInvite(n.from);
             } else if (n.type === 'room_private' && n.roomId && db.rooms[n.roomId]) {
@@ -6608,21 +6612,20 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             try {
                 await backendReady;
                 const n = document.getElementById('newRoomName').value.trim();
+                const password = document.getElementById('newRoomPassword')?.value || '';
                 const drawingEnabled = !!document.getElementById('newRoomDrawingEnabled')?.checked;
                 const youtubeEnabled = !!document.getElementById('newRoomYoutubeEnabled')?.checked;
                 if (!n) return showToast("Oda adı zorunludur.", "error");
-                // GÜVENLİK: Oda adında tehlikeli karakterlere izin verme (bkz. kullanıcı adı ile aynı gerekçe).
-                if (UNSAFE_CHARS_REGEX.test(n)) return showToast('Oda adında <, >, ", \', ` veya & karakterleri kullanılamaz.', 'error');
+                if (!password) return showToast("Oda şifresi zorunludur.", "error");
+                if (password.length > 256) return showToast("Oda şifresi çok uzun.", "error");
+                if (UNSAFE_CHARS_REGEX.test(n)) return showToast("Oda adında izin verilmeyen karakter var.", "error");
                 const roomRef = dataStore.collection('rooms').doc(n);
                 const existing = await roomRef.get();
                 if (existing.exists) return showToast("Bu isimde bir oda zaten mevcut.", "error");
                 await roomRef.set({
-                    inviteToken: createRoomInviteToken(),
-                    password: null,
+                    password,
                     admin: currentUser,
                     ownerUid: (authService.currentUser && authService.currentUser.id) || null,
-                    // Supabase RLS (aurax_base_owns_data) sahipliği ownerId/owner alanlarıyla doğrular;
-                    // bunlar olmadan oda INSERT'ü "row-level security" hatasıyla reddedilir.
                     ownerId: (authService.currentUser && authService.currentUser.id) || null,
                     owner: currentUser,
                     admins: [],
@@ -6638,6 +6641,8 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                     pinnedMessageId: null,
                     displayName: n
                 });
+                const passInput = document.getElementById('newRoomPassword');
+                if (passInput) passInput.value = '';
                 showToast('Oda başarıyla kuruldu!');
                 enterRoomUI(n);
             } catch (e) {
@@ -6655,16 +6660,29 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
         async function joinRoom() {
             try {
                 await backendReady;
-                const rawInvite = (document.getElementById('joinRoomInvite')?.value || '').trim();
-                if (!rawInvite) return showToast('Davet bağlantısı veya oda kodu girin.', 'error');
-                let token = rawInvite;
-                try { const parsed = new URL(rawInvite, location.origin); token = parsed.searchParams.get('invite') || rawInvite; } catch (_) {}
-                if (!/^[a-f0-9]{32}$/.test(token)) return showToast('Davet bağlantısı geçersiz.', 'error');
-                const { data: roomId, error: joinError } = await supabaseClient.rpc('aurax_join_room', { p_room: token });
+                const rawRoom = (document.getElementById('joinRoomInvite')?.value || '').trim();
+                const password = document.getElementById('joinRoomPassword')?.value || '';
+                if (!rawRoom) return showToast('Oda adı veya oda bağlantısı girin.', 'error');
+                if (!password) return showToast('Oda şifresi zorunludur.', 'error');
+
+                let roomName = rawRoom;
+                try {
+                    const parsed = new URL(rawRoom, location.origin);
+                    roomName = parsed.searchParams.get('room') || rawRoom;
+                } catch (_) {}
+
+                const { data: joined, error: joinError } = await supabaseClient.rpc('aurax_join_room', {
+                    p_room: roomName,
+                    p_password: password
+                });
                 if (joinError) throw joinError;
-                if (!roomId) return showToast('Davet geçersiz, oda kapalı veya katılım yetkiniz yok.', 'error');
-                enterRoomUI(roomId);
+                if (!joined) return showToast('Oda adı veya şifre yanlış; oda kapalı ya da katılım yetkiniz yok.', 'error');
+
+                const { data: roomId, error: resolveError } = await supabaseClient.rpc('aurax_resolve_room_id', { p_room: roomName });
+                if (resolveError) console.warn('Oda kimliği çözümlenemedi; girilen oda adı kullanılacak:', resolveError);
+                enterRoomUI(roomId || roomName);
                 document.getElementById('joinRoomInvite').value = '';
+                document.getElementById('joinRoomPassword').value = '';
             } catch (e) {
                 console.error(e);
                 showToast("Odaya girilemedi: " + (e.code || e.message), "error");
@@ -6674,15 +6692,21 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
         async function saveRoomSettings() {
             if (!activeRoom || !activeRoomData || !isRoomAdmin(activeRoomData)) return showToast('Bu işlem yalnızca oda yöneticisi içindir.', 'error');
             const nextName = (document.getElementById('roomDisplayNameInput')?.value || '').trim();
+            const nextPassword = document.getElementById('roomPasswordInput')?.value || '';
             if (!nextName) return showToast('Oda adı zorunludur.', 'error');
             if (UNSAFE_CHARS_REGEX.test(nextName)) return showToast('Oda adında özel HTML karakterleri kullanılamaz.', 'error');
+            if (nextPassword.length > 256) return showToast('Oda şifresi çok uzun.', 'error');
             try {
                 const named = await dataStore.collection('rooms').where('displayName', '==', nextName).limit(5).get();
                 const conflict = named.docs.find(d => d.id !== activeRoom);
                 if (conflict) return showToast('Bu isimde başka bir oda zaten mevcut.', 'error');
-                await dataStore.collection('rooms').doc(activeRoom).update({ displayName: nextName });
+                const updates = { displayName: nextName };
+                if (nextPassword) updates.password = nextPassword;
+                await dataStore.collection('rooms').doc(activeRoom).update(updates);
                 activeRoomData.displayName = nextName;
-                delete activeRoomData.password;
+                if (nextPassword) activeRoomData.password = nextPassword;
+                const passInput = document.getElementById('roomPasswordInput');
+                if (passInput) passInput.value = '';
                 document.getElementById('activeRoomTitle').innerText = nextName;
                 renderRoomList();
                 renderRoomMembersPanel();
@@ -8522,11 +8546,20 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             }
         }
         window.addEventListener('DOMContentLoaded',function(){try{const room=new URLSearchParams(location.search).get('room');const input=document.getElementById('joinRoomInvite');if(room&&input){input.value=room;}}catch(_){}});
-function createRoomInviteToken(){const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');}
-async function shareRoomInvite(){if(!activeRoom||!activeRoomData)return;let token=activeRoomData.inviteToken;if(!token){if(!isRoomAdmin(activeRoomData))return showToast('Davet bağlantısını oda yöneticisi oluşturabilir.','error');token=createRoomInviteToken();try{await dataStore.collection('rooms').doc(activeRoom).update({inviteToken:token});activeRoomData.inviteToken=token;}catch(e){return showToast('Davet bağlantısı oluşturulamadı.','error');}}const u=new URL(location.href);u.searchParams.delete('room');u.searchParams.set('invite',token);const d={title:'Forever oda daveti',text:'Forever odama katıl:',url:u.toString()};if(navigator.share){try{await navigator.share(d);}catch(e){if(e.name!=='AbortError')navigator.clipboard?.writeText(u.toString()).then(()=>showToast('Oda bağlantısı kopyalandı.'));}}else navigator.clipboard?.writeText(u.toString()).then(()=>showToast('Oda bağlantısı kopyalandı.'));}
+async function shareRoomInvite(){
+ if(!activeRoom||!activeRoomData)return;
+ const u=new URL(location.href);
+ u.searchParams.set('room',activeRoom);
+ u.searchParams.delete('invite');
+ const d={title:'Forever oda daveti',text:'Forever odama katılmak için oda şifresini gir:',url:u.toString()};
+ if(navigator.share){
+  try{await navigator.share(d);}
+  catch(e){if(e.name!=='AbortError')navigator.clipboard?.writeText(u.toString()).then(()=>showToast('Oda bağlantısı kopyalandı.'));}
+ }else navigator.clipboard?.writeText(u.toString()).then(()=>showToast('Oda bağlantısı kopyalandı.'));
+}
 async function shareRoomMessage(id){
  const m=(activeRoomData?.messages||[]).find(x=>String(x.id)===String(id));if(!m)return;
- const roomUrl=new URL(location.href);roomUrl.searchParams.delete('room');if(activeRoomData?.inviteToken)roomUrl.searchParams.set('invite',activeRoomData.inviteToken);
+ const roomUrl=new URL(location.href);roomUrl.searchParams.set('room',activeRoom);roomUrl.searchParams.delete('invite');
  const text=String(m.text||(m.video?'Forever video paylaşımı':m.img?'Forever görsel paylaşımı':'Forever mesajı')).slice(0,900);
  const mediaUrl=m.img||m.video||'';
  try{
@@ -8644,13 +8677,7 @@ function openRoomThemePanel() {
             const isFollowing = myFollowing.includes(username);
             const followBtn = username === currentUser ? '' :
                 `<button class="follow-btn ${isFollowing ? 'following' : ''}" onclick="toggleFollow(${safeJsArg(username)})">${isFollowing ? 'Takip Ediliyor' : 'Takip Et'}</button>`;
-            const followsMe = ((u.following) || []).includes(currentUser);
-            const canMessage = username !== currentUser && (isFollowing || followsMe);
-            const msgBtn = canMessage ? `<button class="follow-btn msg-btn" onclick="toggleMsgBox(${safeJsArg(username)})" title="Oda daveti mesajı"><i class="fa-regular fa-paper-plane"></i></button>` : '';
-            const msgBox = canMessage ? `<div class="msg-box" id="msgBox_${username}">
-                <button class="btn btn-outline" style="width:100%;" onclick="requestRoomInvite(${safeJsArg(username)})"><i class="fa-solid fa-key"></i> Oda Adı Şifre İste</button>
-                <button class="btn" style="width:100%;" onclick="sendRoomInvite(${safeJsArg(username)})"><i class="fa-solid fa-paper-plane"></i> Oda Adı Şifre Gönder</button>
-            </div>` : '';
+
             const presence = (typeof presenceLabel === 'function' ? presenceLabel(username) : '') || '';
             const presenceHtml = presence ? `<div class="tag" style="color:${presence === 'Çevrimiçi' ? '#34d399' : 'var(--text-muted)'};font-size:.72rem;">${escapeHTML(presence)}</div>` : '';
             return `<div class="search-user-row">
@@ -8662,8 +8689,8 @@ function openRoomThemePanel() {
                         ${presenceHtml}
                     </div>
                 </div>
-                <div style="display:flex; gap:6px; align-items:center;">${msgBtn}${followBtn}</div>
-            </div>${msgBox}`;
+                <div style="display:flex; gap:6px; align-items:center;">${followBtn}</div>
+            </div>`;
         }
         function renderUserSearch() {
             const q = (document.getElementById('searchUserInput').value || '').trim().toLowerCase();
@@ -8786,12 +8813,6 @@ function openRoomThemePanel() {
             if (!isRoomAdmin(activeRoomData)) return showToast('Oda davetini yalnızca oda yöneticisi gönderebilir.', 'error');
             try {
                 await backendReady;
-                let token = activeRoomData.inviteToken;
-                if (!token) {
-                    token = createRoomInviteToken();
-                    await dataStore.collection('rooms').doc(activeRoom).update({ inviteToken: token });
-                    activeRoomData.inviteToken = token;
-                }
                 const myRef = dataStore.collection('users').doc(currentUser);
                 const month = monthStr();
                 await dataStore.runTransaction(async (tx) => {
@@ -8804,8 +8825,11 @@ function openRoomThemePanel() {
                     tx.update(myRef, { roomInvite: { ...inv, sentTo: { ...sentTo, [username]: true }, sendCount: monthlyCount + 1, sendMonth: month } });
                 });
                 const myName = db.users[currentUser]?.displayName || currentUser;
-                sendNotification(username, 'room_invite', myName + ' sana bir Forever oda daveti gönderdi.', { roomInviteToken: token });
-                showToast('Şifresiz oda daveti gönderildi.');
+                sendNotification(username, 'room_invite', myName + ' sana bir Forever oda daveti gönderdi.', {
+                    roomName: activeRoomData.displayName || activeRoom,
+                    roomId: activeRoom
+                });
+                showToast('Oda adı gönderildi. Katılım için oda şifresi de gerekir.');
                 toggleMsgBox(username);
             } catch (e) {
                 if (e.message === 'ALREADY_SENT') showToast('Bu kullanıcıya zaten davet gönderdiniz.', 'error');
