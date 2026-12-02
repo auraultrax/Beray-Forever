@@ -6,6 +6,18 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
+async function rateKey(secret: string, value: string): Promise<string> {
+  const bytes = new TextEncoder().encode(secret + ':' + value);
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+async function consumeLimit(admin: any, secret: string, value: string, max: number, windowSeconds: number) {
+  const key_hash = await rateKey(secret, value);
+  return await admin.rpc('aurax_consume_rate_limit', {
+    p_key_hash: key_hash, p_max_attempts: max, p_window_seconds: windowSeconds,
+  });
+}
+
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status,
   headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8" },
@@ -33,6 +45,11 @@ Deno.serve(async (req) => {
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: authData, error: authError } = await caller.auth.getUser(token);
   if (authError || !authData?.user) return json({ error: "Oturum doğrulanamadı." }, 401);
+  const ip = (req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || "unknown").split(",")[0].trim().slice(0, 100);
+  const ipLimit = await consumeLimit(admin, serviceKey, "push-notify:ip:" + ip, 60, 300);
+  const userLimit = await consumeLimit(admin, serviceKey, "push-notify:user:" + authData.user.id, 20, 300);
+  if (ipLimit.error || userLimit.error) return json({ error: "Bildirim güvenlik kontrolü kullanılamıyor." }, 503);
+  if (ipLimit.data?.allowed !== true || userLimit.data?.allowed !== true) return json({ error: "Çok fazla bildirim isteği. 5 dakika sonra tekrar deneyin." }, 429);
 
   let payload: { notificationId?: string } = {};
   try { payload = await req.json(); } catch { return json({ error: "Geçersiz istek gövdesi." }, 400); }
