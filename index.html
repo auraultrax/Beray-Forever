@@ -6609,7 +6609,6 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             try {
                 await backendReady;
                 const n = document.getElementById('newRoomName').value.trim();
-                const p = '';
                 const drawingEnabled = !!document.getElementById('newRoomDrawingEnabled')?.checked;
                 const youtubeEnabled = !!document.getElementById('newRoomYoutubeEnabled')?.checked;
                 if (!n) return showToast("Oda adı zorunludur.", "error");
@@ -6662,13 +6661,13 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 try { const parsed = new URL(rawInvite, location.origin); n = parsed.searchParams.get('room') || rawInvite; } catch (_) {}
                 if (!n || n.length > 180) return showToast('Davet bağlantısı geçersiz.', 'error');
 
-                // Oda kaydının tamamını (özellikle password/members/messages) istemciye indirmeden
-                // kimliksiz bir oda ID çözümü yapılır; şifre kontrolü yalnızca server-side RPC'dedir.
+                // Oda kaydının tamamını istemciye indirmeden oda kimliği çözülür.
+                // Katılım; sunucu tarafında oturum, oda kilidi ve hesap kısıtları kontrol edilerek yapılır.
                 const { data: roomId, error: resolveError } = await supabaseClient.rpc('aurax_resolve_room_id', { p_room: n });
                 if (resolveError || !roomId) return showToast("Böyle bir oda bulunamadı.", "error");
                 const { data: joined, error: joinError } = await supabaseClient.rpc('aurax_join_room', { p_room: roomId });
                 if (joinError) throw joinError;
-                if (joined !== true) return showToast('Odaya katılınamadı. Şifreyi kontrol et.', 'error');
+                if (joined !== true) return showToast('Odaya katılınamadı. Davet bağlantısını veya oda erişim durumunu kontrol et.', 'error');
                 enterRoomUI(roomId);
                 document.getElementById('joinRoomInvite').value = '';
             } catch (e) {
