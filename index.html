@@ -7678,7 +7678,8 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                     return `<span class="reaction-pill ${mine}" onclick="toggleMessageReaction(${safeJsArg(m.id)},${safeJsArg(e)})">${escapeHTML(e)} ${users.length}</span>`;
                 }).join('');
 
-                chatHtml += `<div class="chat-msg ${me?'me':'others'}" id="chatMsg_${m.id}">
+                const emojiOnly = !!m.text && Array.from(m.text.trim()).every(ch => { const cp=ch.codePointAt(0); return (cp>=0x1F000&&cp<=0x1FAFF)||(cp>=0x2600&&cp<=0x27BF)||cp===0xFE0F||cp===0x200D||/\s/.test(ch); });
+                chatHtml += `<div class="chat-msg ${me?'me':'others'}${emojiOnly ? ' emoji-only-message' : ''}" id="chatMsg_${m.id}">
                     <div class="msg-info">
                         <span>${escapeHTML(userDisplayName(m.author))} ${verified} ${admin} ${pinnedTag}</span>
                         <div class="msg-menu-wrap">
