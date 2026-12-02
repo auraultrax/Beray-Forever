@@ -7631,6 +7631,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
 
         function renderChat() {
             if (!activeRoom || !activeRoomData) return;
+            applyRoomDecoration();
             const c = document.getElementById('chatContainer'); c.innerHTML = '';
             let chatHtml = '';
             const r = activeRoomData;
@@ -8504,7 +8505,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             if (!c) return;
             const t = getRoomTheme();
             applyForeverAccent();
-            try { const d=localStorage.getItem("forever_room_decor_"+encodeURIComponent(String(currentUser||"")))||""; c.classList.remove("room-decor-party","room-decor-grass","room-decor-neon"); if(isPlusMember() && ["party","grass","neon"].includes(d)) c.classList.add("room-decor-"+d); } catch(_) {}
+            applyRoomDecoration();
             ROOM_SPACE_THEMES.forEach(s => c.classList.remove(s.id));
             c.classList.remove('bubble-transparent', 'bubble-custom', ...['pill','square','cloud','soft','wave','jelly','ticket','comic','capsule','petal'].map(x => `bubble-shape-${x}`));
             if (t.space && ROOM_SPACE_THEMES.some(s => s.id === t.space && (!s.plusOnly || isPlusMember()))) c.classList.add(t.space);
@@ -8542,7 +8543,8 @@ async function shareRoomMessage(id){
   else{await navigator.clipboard.writeText(text+' '+payload.url);showToast('Paylaşım bağlantısı kopyalandı.');}
  }catch(e){if(e.name!=='AbortError'){try{await navigator.clipboard.writeText(text+' '+(mediaUrl||roomUrl.toString()));showToast('Medya paylaşımı desteklenmedi; bağlantı kopyalandı.');}catch(_){showToast('Paylaşım yapılamadı.','error');}}}
 }
-function setRoomDecoration(kind){if(!isPlusMember())return showToast('Oda süslemeleri Forever Plus üyelerine özeldir.','error');if(!['','party','grass','neon'].includes(kind))return;const c=document.getElementById('chatContainer');if(!c)return;c.classList.remove('room-decor-party','room-decor-grass','room-decor-neon');if(kind)c.classList.add('room-decor-'+kind);try{localStorage.setItem('forever_room_decor_'+encodeURIComponent(String(currentUser||'')),kind);}catch(_){}}
+function applyRoomDecoration(){const c=document.getElementById('chatContainer');if(!c)return;c.classList.remove('room-decor-party','room-decor-grass','room-decor-neon');const d=activeRoomData?.decoration||'';if(['party','grass','neon'].includes(d))c.classList.add('room-decor-'+d);}
+        async function setRoomDecoration(kind){if(!isPlusMember())return showToast('Oda süslemeleri Forever Plus üyelerine özeldir.','error');if(!activeRoom||!['','party','grass','neon'].includes(kind))return;try{const {data,error}=await supabaseClient.rpc('aurax_set_room_decoration',{p_room:activeRoom,p_decoration:kind});if(error)throw error;if(data!==true)throw new Error('Oda dekoru kaydedilemedi');activeRoomData.decoration=kind;applyRoomDecoration();showToast('Oda süslemesi tüm üyeler için güncellendi.');}catch(e){console.error(e);showToast('Oda süslemesi kaydedilemedi. ROOM_INVITE_ACCESS.sql dosyasını Supabase üzerinde çalıştırın.','error');}}
 function setForeverAccent(color){if(!isPlusMember())return showToast('Özel uygulama renkleri Forever Plus üyelerine özeldir.','error');if(!/^#[0-9a-f]{6}$/i.test(color))return;document.documentElement.style.setProperty('--primary',color);document.documentElement.style.setProperty('--primary-hover',color);try{localStorage.setItem('forever_plus_accent_'+encodeURIComponent(String(currentUser||'')),color);}catch(_){}}
 function applyForeverAccent(){let color='#8b5cf6';if(isPlusMember()){try{const v=localStorage.getItem('forever_plus_accent_'+encodeURIComponent(String(currentUser||'')));if(/^#[0-9a-f]{6}$/i.test(v||''))color=v;}catch(_){}}document.documentElement.style.setProperty('--primary',color);document.documentElement.style.setProperty('--primary-hover',color);}
 function openRoomThemePanel() {
