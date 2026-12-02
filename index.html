@@ -9474,7 +9474,7 @@ window.addEventListener('message', event => {
     const postId = event.data.postId;
     if (roomId) {
       switchView('odalar');
-      const el = document.getElementById('joinRoomName');
+      const el = document.getElementById('joinRoomInvite');
       if (el) el.value = roomId;
       setTimeout(() => { try { if (db.rooms?.[roomId]) enterRoomUI(roomId); } catch (_) {} }, 150);
       return;
