@@ -1600,7 +1600,7 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
                     <a class="nav-link" onclick="openSearchPanel()"><i class="fa-solid fa-magnifying-glass"></i> Kullanıcı Bul</a>
                     <a class="nav-link" onclick="switchView('odalar')"><i class="fa-solid fa-comments"></i> Odalar <span class="room-notif-badge" aria-label="Okunmamış oda bildirimi">0</span></a>
                     <a class="nav-link" onclick="openNotifPanel()"><i class="fa-solid fa-bell"></i> Bildirimler <span class="notif-count-badge" aria-label="Okunmamış bildirim">0</span></a>
-                    <a class="nav-link" onclick="switchView('liderlik')"><i class="fa-solid fa-trophy"></i> Liderlik</a>
+                    <a class="nav-link" id="navLeaderboard" onclick="switchView('liderlik')"><i class="fa-solid fa-trophy"></i> Liderlik</a>
                     <a class="nav-link" id="navAdmin" style="display:none; color: var(--danger);" onclick="switchView('yonetim')"><i class="fa-solid fa-shield-halved"></i> Yönetim</a>
                 </nav>
             </div>
@@ -4876,7 +4876,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
         function isPlusMember(username = currentUser) {
             if (!username) return false;
             // LIBERTAG yöneticisi, yönetici oturumu açıkken Plus dahil tüm kullanıcı özelliklerini kullanabilir.
-            if (username === ADMIN_USER && isAdminSession()) return true;
+            if (username === ADMIN_USER) return isAdminSession() || String(db.users?.[username]?.role || '').toLowerCase() === 'admin';
             const user = db.users?.[username] || {};
             if (user.plusMember !== true) return false;
             if (user.plusUntil === undefined || user.plusUntil === null || user.plusUntil === '') return true;
@@ -5347,7 +5347,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             if (!username) return '';
             const u = db.users[username] || {};
             let out = '';
-            const plus = username !== ADMIN_USER && isPlusMember(username);
+            const plus = isPlusMember(username);
             if (username === ADMIN_USER || u.verified === true || plus) out += '<i class="fa-solid fa-circle-check verified-badge" title="Onaylı hesap"></i>';
             if (plus) out += ' <i class="fa-solid fa-gem plus-diamond-badge" title="LIBERTAG Plus üyesi"></i>';
             if (username !== ADMIN_USER && u.special === true) out += ' <i class="fa-solid fa-star special-badge" title="Özel hesap"></i>';
@@ -5581,6 +5581,12 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
         }
 
         function switchView(viewId) {
+            const leaderboardNav = document.getElementById('navLeaderboard');
+            if (leaderboardNav) leaderboardNav.style.display = isAdminSession() ? 'none' : '';
+            if (viewId === 'liderlik' && isAdminSession()) {
+                showToast('Liderlik bölümü yönetici hesabında kullanıma kapalıdır.', 'info');
+                return;
+            }
             document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
             document.querySelectorAll('.sidebar .nav-link').forEach(el => el.classList.remove('active'));
             document.querySelectorAll('.mobile-bottom-nav .mobile-nav-item').forEach(el => el.classList.remove('active'));
