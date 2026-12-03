@@ -2571,6 +2571,10 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
         // Google/Apple dönüşünde sayfa yenilendiği için şifre 4. adımda yeniden istenir (şifre hiçbir yerde saklanmaz).
         let registerPasswordRetype = false;
         let kvkkCheckedAt = null;
+        document.getElementById('authReferralCode')?.addEventListener('input', (event) => {
+            const field = event.currentTarget;
+            field.value = String(field.value || '').replace(/\D/g, '').slice(0, 6);
+        });
         // Onay kutusunun işaretlendiği anı (istemci saati, bilgi amaçlı) tut.
         document.getElementById('authKvkkCheck')?.addEventListener('change', (e) => {
             kvkkCheckedAt = e.target.checked ? Date.now() : null;
@@ -4812,6 +4816,19 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             const expiresAt = Number(user.plusUntil);
             return Number.isFinite(expiresAt) && expiresAt > Date.now();
         }
+        let plusExpiryRefreshTimer = null;
+        function schedulePlusExpiryRefresh() {
+            if (plusExpiryRefreshTimer) { clearTimeout(plusExpiryRefreshTimer); plusExpiryRefreshTimer = null; }
+            const expiresAt = Number(db.users?.[currentUser]?.plusUntil || 0);
+            if (!currentUser || !Number.isFinite(expiresAt) || expiresAt <= Date.now()) return;
+            plusExpiryRefreshTimer = setTimeout(() => {
+                if (Date.now() < expiresAt) return schedulePlusExpiryRefresh();
+                renderPlusProfileControls();
+                refreshPlusChatMode();
+                applyForeverAccent();
+                loadFeed();
+            }, Math.min(expiresAt - Date.now() + 150, 2147483647));
+        }
         function applyForeverAppIcon(preset = 'violet') {
             const chosen = FOREVER_APP_ICONS.find(x => x.id === preset) || FOREVER_APP_ICONS[0];
             const revision = 'forever-icons-4';
@@ -5166,6 +5183,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
         }
 
         function logout() {
+            if (plusExpiryRefreshTimer) { clearTimeout(plusExpiryRefreshTimer); plusExpiryRefreshTimer = null; }
             stopLastSeenHeartbeat();
             leaveLiveSupportQueue();
             if (securityHeartbeatTimer) { clearInterval(securityHeartbeatTimer); securityHeartbeatTimer = null; }
@@ -5189,6 +5207,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             } else if (authOverlayEl) { authOverlayEl.style.display = 'none'; }
             document.getElementById('app').style.display = 'grid';
             applyForeverAccent();
+            schedulePlusExpiryRefresh();
             
             setAvatarElement('sidebarAvatar', currentUser);
             setAvatarElement('mobileTopAvatar', currentUser);
