@@ -1,6 +1,6 @@
 {
-  "name": "CALLOUT",
-  "short_name": "CALLOUT",
+  "name": "LIBERTAG",
+  "short_name": "LIBERTAG",
   "start_url": "./?source=pwa",
   "scope": "./",
   "display": "standalone",
