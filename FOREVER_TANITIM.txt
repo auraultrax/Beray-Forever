@@ -3,7 +3,7 @@ TASKEY — PROJE TANITIMI
 
 PROJE ÖZETİ
 -----------
-Taskey, Supabase altyapısıyla çalışan web ve PWA sosyal platformudur. Ana kullanıcı arayüzü index.html; Supabase uyumluluk katmanı supabase-bridge.js; BAI arayüzü aurai-widget.js dosyasındadır.
+TASKEY, Supabase altyapısıyla çalışan web ve PWA sosyal platformudur. Ana kullanıcı arayüzü index.html; Supabase uyumluluk katmanı supabase-bridge.js; BAI arayüzü aurai-widget.js dosyasındadır.
 
 ANA PLATFORM ÖZELLİKLERİ
 ------------------------
@@ -13,11 +13,11 @@ ANA PLATFORM ÖZELLİKLERİ
 4. Kullanıcı bulma: kullanıcı adıyla arama, takipçiler/takip edilenler, çevrimiçi durumu ve hesap rozetleri.
 5. Hikâyeler/durumlar: metin, görsel ve video durumları; görünürlük mevcut takip/erişim kurallarına bağlıdır.
 6. Odalar: oda oluşturma/katılma, erişim ayarları, sohbet, mesaj düzenleme/silme, medya, özel bildirimler ve kullanıcı etkileşimi.
-7. Oda etkileşimi: emoji tepkileri, kişisel çıkartmalar, hazır Taskey animasyon paketi, emoji birleştirme, ortak çizim ve oda ayarına bağlı YouTube özelliği.
+7. Oda etkileşimi: emoji tepkileri, kişisel çıkartmalar, hazır TASKEY animasyon paketi, emoji birleştirme, ortak çizim ve oda ayarına bağlı YouTube özelliği.
 8. Bildirimler: uygulama içi bildirimler; VAPID/Web Push secret'ları ve dağıtım doğru kurulduğunda tarayıcı/işletim sistemi bildirimleri.
 9. Liderlik ve yönetim: liderlik sıralaması, şikâyet yönetimi, sistem kısıtlamaları ve A_UR_A_XX yönetici paneli.
 10. BAI: Edge Function üzerinden sohbet; yapılandırıldığında internet araması. Model ve arama anahtarları Supabase Edge Function Secrets bölümünde tutulur.
-11. PWA: Taskey uygulama simgeleri, manifest dosyaları ve service worker ile kurulabilir web uygulaması.
+11. PWA: TASKEY uygulama simgeleri, manifest dosyaları ve service worker ile kurulabilir web uygulaması.
 
 TASKEY PLUS
 ------------
@@ -25,9 +25,9 @@ Plus üyeliği A_UR_A_XX yönetici panelinden kullanıcı adı girilerek etkinle
 https://sites.google.com/view/forever-super-plus/ana-sayfa
 
 1. Doğrulanmış rozet ve profil/kullanıcı bulma alanında küçük elmas simgesi.
-2. Kullanıcının dosya yüklemesine gerek kalmadan uygulama içinde seçebileceği 16 yerleşik Taskey uygulama simgesi. Seçim hesaba kaydedilir; tarayıcıdaki favicon/manifest güncellenir. Önceden ana ekrana yüklenmiş PWA ikonunun yenilenme zamanı işletim sistemine göre değişebilir.
+2. Kullanıcının dosya yüklemesine gerek kalmadan uygulama içinde seçebileceği 16 yerleşik TASKEY uygulama simgesi. Seçim hesaba kaydedilir; tarayıcıdaki favicon/manifest güncellenir. Önceden ana ekrana yüklenmiş PWA ikonunun yenilenme zamanı işletim sistemine göre değişebilir.
 3. Keşfet'te yalnızca metin içeren gönderi yayınlama. Normal hesaplar fotoğraf veya video eklemelidir; medya gönderilerine açıklama yazabilirler.
-4. 160 özgün, kategorilere ayrılmış, SVG tabanlı animasyonlu Taskey çıkartması. Çıkartmalar projeyle birlikte gelir; WhatsApp veya Emoji Kitchen varlıkları kopyalanmamıştır. Normal hesaplar paketi görüntüleyebilir, ancak gönderemez.
+4. 160 özgün, kategorilere ayrılmış, SVG tabanlı animasyonlu TASKEY çıkartması. Çıkartmalar projeyle birlikte gelir; WhatsApp veya Emoji Kitchen varlıkları kopyalanmamıştır. Normal hesaplar paketi görüntüleyebilir, ancak gönderemez.
 5. Emoji Laboratuvarı: Unicode emoji seçerek tek bir bileşik çıkartma oluşturma; bir gönderimde 64 emojiye kadar desteklenir. Birleştirme cihaz üzerinde yapılır.
 6. BAI sohbetinde Plus hesabının kişisel günlük kullanım sayacı uygulanmaz. Plus yanıtlarında daha kapsamlı yönerge ve daha yüksek yanıt token bütçesi kullanılır. İnternet araması için de kişisel günlük sayaç muafiyeti uygulanır.
 7. Her yeni Plus gönderisi veritabanı tetikleyicisi tarafından sunucu saatine göre 12 saat boyunca otomatik öne çıkarılır. Kullanıcı tarayıcıdan boost süresi uyduramaz veya uzatamaz.
