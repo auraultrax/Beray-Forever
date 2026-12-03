@@ -388,6 +388,11 @@
         .room-item:hover { border-color: var(--primary); }
         .room-item strong { font-weight: 700; }
         .room-item span { color: var(--text-muted); font-size: 0.82rem; white-space: nowrap; }
+        .room-item-avatar { width:44px; height:44px; flex:0 0 44px; border-radius:14px; object-fit:cover; border:1px solid var(--border); background:var(--bg-surface-hover); }
+        .room-item-avatar-empty { display:flex; align-items:center; justify-content:center; color:var(--primary); font-size:1.05rem; }
+        .room-item-copy { min-width:0; flex:1; display:flex; flex-direction:column; gap:4px; }
+        .room-item-copy strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .room-item-copy span { overflow:hidden; text-overflow:ellipsis; }
         .my-rooms-empty { color: var(--text-muted); font-size: 0.9rem; text-align: center; padding: 10px; }
 
         /* SABİTLENMİŞ MESAJ (oda admini tarafından sabitlenen mesaj/gönderi) */
@@ -542,7 +547,7 @@
         /* IOS ACTION MENU */
         #actionSheetOverlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.6); z-index: 99999; display: none; opacity: 0; transition: opacity 0.25s; }
         #actionSheetOverlay.show { display: block; opacity: 1; }
-        #actionSheet { position: absolute; bottom: 0; left: 0; width: 100%; background: #1c1c20; border-top-left-radius: 24px; border-top-right-radius: 24px; padding: 20px; transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--border); }
+        #actionSheet { position:absolute; bottom:0; left:0; width:100%; max-height:calc(100dvh - 12px); overflow-y:auto; overscroll-behavior:contain; padding:20px 20px calc(20px + env(safe-area-inset-bottom)); background:#1c1c20; border-top-left-radius:24px; border-top-right-radius:24px; transform:translateY(100%); transition:transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); display:flex; flex-direction:column; gap:8px; border-top:1px solid var(--border); }
         #actionSheet.show { transform: translateY(0); }
 
         #searchModalOverlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.6); z-index: 99999; display: none; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.2s; }
@@ -601,12 +606,20 @@
 
         #roomMembersModalOverlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.6); z-index: 99999; display: none; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.2s; }
         #roomMembersModalOverlay.show { display: flex; opacity: 1; }
-        #roomMembersModal { background: #1c1c20; border: 1px solid var(--border); border-radius: 20px; width: 92%; max-width: 420px; max-height: 80vh; display: flex; flex-direction: column; overflow: hidden; }
+        #roomMembersModal { background:#1c1c20; border:1px solid var(--border); border-radius:20px; width:min(92vw,520px); max-height:calc(100dvh - 24px); display:flex; flex-direction:column; overflow:hidden; }
         #roomMembersBody { overflow-y: auto; padding: 4px 18px 18px; }
         .room-member-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); }
         .room-member-row:last-child { border-bottom: none; }
         .room-member-name { font-weight: 600; display: flex; align-items: center; gap: 6px; }
         .room-member-tag { font-size: 0.75rem; color: var(--text-muted); }
+        .room-profile-editor { display:flex; align-items:center; gap:12px; padding:12px; margin-bottom:12px; border:1px solid var(--border); border-radius:14px; background:rgba(255,255,255,.025); min-width:0; }
+        .room-profile-preview { width:64px; height:64px; flex:0 0 64px; display:grid; place-items:center; overflow:hidden; border-radius:16px; border:1px solid var(--border); background:var(--bg-surface-hover); color:var(--primary); font-size:1.35rem; }
+        .room-profile-preview img { width:100%; height:100%; object-fit:cover; display:block; }
+        .room-profile-actions { display:flex; flex-wrap:wrap; align-items:center; gap:7px; min-width:0; }
+        .room-profile-actions strong { width:100%; font-size:.9rem; }
+        .room-profile-actions .btn { width:auto; padding:7px 10px; font-size:.78rem; }
+        .aurax-announcement-card,.plus-referral-campaign-card,#roomMembersModal,.room-add-member-modal,#actionSheet,#reportTypeSheet { max-height:calc(100dvh - 24px); }
+        .plus-referral-campaign-card { overflow-y:auto; overscroll-behavior:contain; }
         .notif-item { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 12px; cursor: pointer; transition: var(--transition); }
         .notif-item:hover { background: rgba(255,255,255,0.04); }
         .notif-item.unread { background: rgba(139, 92, 246, 0.1); }
@@ -2214,6 +2227,15 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
                 </div>
                 <div style="padding:12px;border:1px solid var(--border);border-radius:14px;margin-bottom:12px;">
                     <div style="font-weight:800;margin-bottom:8px;"><i class="fa-solid fa-sliders"></i> Oda Ayarları</div>
+                    <div class="room-profile-editor">
+                        <div id="roomProfilePreview" class="room-profile-preview"><i class="fa-solid fa-image"></i></div>
+                        <div class="room-profile-actions">
+                            <strong>Oda Profil Resmi</strong>
+                            <label class="btn btn-outline" for="roomProfileImageInput"><i class="fa-regular fa-image"></i> Resim Seç</label>
+                            <input id="roomProfileImageInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none;" onchange="uploadRoomProfileImage(this)">
+                            <button type="button" class="btn btn-outline" onclick="removeRoomProfileImage()">Kaldır</button>
+                        </div>
+                    </div>
                     <input id="roomDisplayNameInput" class="input-box" maxlength="60" placeholder="Oda adı">
                     <input id="roomPasswordInput" class="input-box" type="password" autocomplete="new-password" placeholder="Yeni oda şifresi (değiştirmek için)">
                     <p class="room-form-hint">Şifreyi değiştirmek istemiyorsanız alanı boş bırakın.</p>
@@ -3767,6 +3789,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
         let statusExpiryTimer = null;
         let announcementExpiryTimer = null;
         let activeAnnouncement = null;
+        let activeAnnouncementDisplayId = null;
 
         // GÜÇ/OKUMA TASARRUFU: Bu dinleyiciler (onSnapshot) Google/Supabase DB'u
         // sürekli dinler halde tutar. Kullanıcı LIBERTAG sekmesinden ayrılınca
@@ -3997,13 +4020,14 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             const linkBox = document.getElementById('announcementModalLink');
             if (!overlay || !body || !title || !media || !linkBox) return;
             if (!item || !announcementIsActive(item)) {
+                activeAnnouncementDisplayId = null;
                 overlay.style.display = 'none';
                 return;
             }
-            // Aynı duyuru bir kullanıcıya yalnızca bir kez gösterilir (her snapshot'ta tekrar açılmaz).
-            if (isAnnouncementSeen(item.id)) { overlay.style.display = 'none'; return; }
+            // Duyuru, yalnızca kullanıcı "Gördüm" dediğinde tamamlandı olarak işaretlenir.
+            if (isAnnouncementSeen(item.id)) { activeAnnouncementDisplayId = null; overlay.style.display = 'none'; return; }
             if (hasVisitedRoom() && !activeRoom) { overlay.style.display = 'none'; return; }
-            markAnnouncementSeen(item.id);
+            activeAnnouncementDisplayId = String(item.id);
             title.innerText = item.title || 'Duyuru';
             body.className = 'aurax-announcement-text';
             body.innerText = item.text || '';
@@ -4040,6 +4064,8 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
 
         function closeMandatoryAnnouncement() {
             const overlay = document.getElementById('announcementModalOverlay');
+            if (activeAnnouncementDisplayId) markAnnouncementSeen(activeAnnouncementDisplayId);
+            activeAnnouncementDisplayId = null;
             if (overlay) overlay.style.display = 'none';
             setTimeout(showPlusReferralCampaignOnce, 220);
         }
@@ -6776,7 +6802,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
         let replyingToMsg = null;
         let editingMsgId = null;
         const QUICK_EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
-        const PLUS_QUICK_EMOJIS = ['👍','❤️','😂','😮','😢','🙏','🔥','🥰','😍','👏','🎉','💯','🤩','😎','🤔','🥳','✨','💜','💎','🌟','🙌','🤝','😱','🤣','🫶','👀','💖','⚡','🌈','🚀'];
+        const PLUS_QUICK_EMOJIS = ['👍','❤️','😂','😮','😢','🙏','🔥','🥰','😍','👏','🎉','💯','🤩','😎','🤔','🥳','✨','💜','💎','🌟','🙌','🤝','😱','🤣','🫶'];
         function getQuickEmojis() { return isPlusMember() ? PLUS_QUICK_EMOJIS : QUICK_EMOJIS; }
 
         // Oda kurucusu VEYA sonradan yönetici yapılmış biri VEYA sistem yöneticisi.
@@ -6788,12 +6814,16 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
         function renderRoomList() {
             const list = document.getElementById('myRoomsList') || document.getElementById('roomList') || document.getElementById('roomsList') || document.querySelector('.room-list');
             if (!list) return;
-            // Yalnızca kişinin daha önce üye olarak girdiği odalar listelenir.
             const rooms = Object.values(db.rooms || {})
                 .filter(r => Array.isArray(r.members) && r.members.includes(currentUser))
                 .sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
             list.innerHTML = rooms.length
-                ? rooms.map(r => `<div class="room-item" onclick="enterMyRoom(${safeJsArg(r.id)})"><strong>${escapeHTML(r.displayName || r.id)}</strong><span>${(r.members||[]).length} üye</span></div>`).join('')
+                ? rooms.map(r => {
+                    const avatar = isSafeMediaUrl(r.roomAvatarUrl)
+                        ? \`<img class="room-item-avatar" src="\${escapeHTML(r.roomAvatarUrl)}" alt="">\`
+                        : '<div class="room-item-avatar room-item-avatar-empty"><i class="fa-solid fa-comments"></i></div>';
+                    return \`<div class="room-item" onclick="enterMyRoom(\${safeJsArg(r.id)})">\${avatar}<div class="room-item-copy"><strong>\${escapeHTML(r.displayName || r.id)}</strong><span>\${(r.members||[]).length} üye</span></div></div>\`;
+                }).join('')
                 : '<p class="my-rooms-empty">Henüz girdiğin bir oda yok.</p>';
         }
 
@@ -6874,7 +6904,10 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                     roomAccess: { locked: false },
                     youtubeQueue: [], youtubeCurrentIndex: 0,
                     pinnedMessageId: null,
-                    displayName: n
+                    displayName: n,
+                    roomAvatarUrl: null,
+                    roomAvatarPath: null,
+                    chatDisabled: false
                 });
                 const passInput = document.getElementById('newRoomPassword');
                 if (passInput) passInput.value = '';
@@ -6983,6 +7016,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 if (!roomDrawingIsActive() && document.getElementById('drawModalOverlay')?.classList.contains('show')) closeDrawPanel();
                 if (!roomYoutubeIsActive() && document.getElementById('roomYoutubeOverlay')?.classList.contains('show')) closeRoomYoutube();
                 renderChat();
+                updateRoomChatWriteAccess();
                 const drawOverlay = document.getElementById('drawModalOverlay');
                 if (drawOverlay && drawOverlay.classList.contains('show') && !isDrawingStroke) renderDrawPanel();
                 const membersOverlay = document.getElementById('roomMembersModalOverlay');
@@ -7082,6 +7116,10 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             const passInput = document.getElementById('roomPasswordInput');
             if (nameInput) nameInput.value = r.displayName || r.id || '';
             if (passInput) passInput.value = '';
+            const avatarPreview = document.getElementById('roomProfilePreview');
+            if (avatarPreview) avatarPreview.innerHTML = isSafeMediaUrl(r.roomAvatarUrl)
+                ? `<img src="${escapeHTML(r.roomAvatarUrl)}" alt="Oda profil resmi">`
+                : '<i class="fa-solid fa-image"></i>';
             const lockBtn = document.getElementById('roomLockToggleBtn');
             const roomLocked = !!(r.roomAccess && r.roomAccess.locked);
             lockBtn.innerHTML = roomLocked
@@ -7091,7 +7129,12 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             if (featureWrap) {
                 const drawingEnabled = !!(r.drawingAccess?.enabled);
                 const youtubeEnabled = !!(r.videoAccess?.enabled);
+                const chatDisabled = !!r.chatDisabled;
                 featureWrap.innerHTML = `
+                    <div class="room-feature-row">
+                        <div class="feature-label"><i class="fa-solid fa-comments"></i><div><strong>Oda Sohbeti</strong><div class="room-feature-state">${chatDisabled ? 'Kapalı · Yalnızca yöneticiler yazabilir' : 'Açık · Üyeler yazabilir'}</div></div></div>
+                        <button class="btn ${chatDisabled ? 'btn-danger' : ''}" style="width:auto;padding:7px 10px;" onclick="toggleRoomChatDisabled(${!chatDisabled})">${chatDisabled ? 'Aç' : 'Kapat'}</button>
+                    </div>
                     <div class="room-feature-row">
                         <div class="feature-label"><i class="fa-solid fa-palette"></i><div><strong>Çizim</strong><div class="room-feature-state">${drawingEnabled ? 'Açık' : 'Kapalı'}</div></div></div>
                         <button class="btn ${drawingEnabled ? 'btn-danger' : ''}" style="width:auto;padding:7px 10px;" onclick="toggleRoomFeature('drawing', ${!drawingEnabled})">${drawingEnabled ? 'Kapat' : 'Aç'}</button>
@@ -7126,6 +7169,52 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 </div>`;
             }).join('');
         }
+        async function uploadRoomProfileImage(input) {
+            const file = input?.files?.[0];
+            if (input) input.value = '';
+            if (!file) return;
+            if (!activeRoom || !activeRoomData || !isRoomAdmin(activeRoomData)) return showToast('Oda profil resmini yalnızca oda yöneticisi değiştirebilir.', 'error');
+            if (!file.type.startsWith('image/')) return showToast('Oda profil resmi bir görsel dosyası olmalıdır.', 'error');
+            if (file.size > 5 * 1024 * 1024) return showToast('Oda profil resmi en fazla 5 MB olabilir.', 'error');
+            const oldPath = activeRoomData.roomAvatarPath || '';
+            const safeRoom = String(activeRoom).replace(/[^a-z0-9_-]/gi, '_').slice(0, 60);
+            const extension = (String(file.name || '').split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 6) || 'jpg';
+            const path = `avatars/${currentUser}_room_${safeRoom}_${Date.now()}.${extension}`;
+            showPersistentToast('roomAvatarUploadToast', 'Oda profil resmi yükleniyor...');
+            try {
+                const url = await uploadToSupabase(path, file);
+                await dataStore.collection('rooms').doc(activeRoom).update({ roomAvatarUrl: url, roomAvatarPath: path });
+                activeRoomData.roomAvatarUrl = url;
+                activeRoomData.roomAvatarPath = path;
+                renderRoomMembersPanel();
+                renderRoomList();
+                if (oldPath && oldPath !== path) deleteFromSupabase(oldPath).catch(e => console.warn('Eski oda görseli silinemedi:', e));
+                showToast('Oda profil resmi güncellendi.', 'success');
+            } catch (e) {
+                console.error('Oda profil resmi yüklenemedi:', e);
+                showToast('Oda profil resmi yüklenemedi: ' + (e.message || 'Supabase hatası'), 'error');
+            } finally {
+                removePersistentToast('roomAvatarUploadToast');
+            }
+        }
+
+        async function removeRoomProfileImage() {
+            if (!activeRoom || !activeRoomData || !isRoomAdmin(activeRoomData)) return showToast('Bu işlem yalnızca oda yöneticisi içindir.', 'error');
+            const oldPath = activeRoomData.roomAvatarPath || '';
+            try {
+                await dataStore.collection('rooms').doc(activeRoom).update({ roomAvatarUrl: null, roomAvatarPath: null });
+                activeRoomData.roomAvatarUrl = null;
+                activeRoomData.roomAvatarPath = null;
+                renderRoomMembersPanel();
+                renderRoomList();
+                if (oldPath) deleteFromSupabase(oldPath).catch(e => console.warn('Oda görseli silinemedi:', e));
+                showToast('Oda profil resmi kaldırıldı.', 'success');
+            } catch (e) {
+                console.error('Oda profil resmi kaldırılamadı:', e);
+                showToast('Oda profil resmi kaldırılamadı.', 'error');
+            }
+        }
+
         function openRoomAddMemberPanel() {
             if (!activeRoomData || !isRoomAdmin(activeRoomData)) return showToast('Bu işlem yalnızca oda yöneticisi içindir.', 'error');
             const overlay = document.getElementById('roomAddMemberOverlay');
@@ -7197,6 +7286,20 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             const active = roomDrawingIsActive();
             btn.title = active ? 'Birlikte Çiz' : 'Çizim kilitli';
             btn.innerHTML = active ? '<i class="fa-solid fa-palette"></i>' : '<i class="fa-solid fa-lock"></i>';
+        }
+
+        async function toggleRoomChatDisabled(disabled) {
+            if (!activeRoom || !activeRoomData || !isRoomAdmin(activeRoomData)) return showToast('Bu işlem yalnızca oda yöneticisi içindir.', 'error');
+            try {
+                await dataStore.collection('rooms').doc(activeRoom).update({ chatDisabled: !!disabled });
+                activeRoomData.chatDisabled = !!disabled;
+                updateRoomChatWriteAccess();
+                renderRoomMembersPanel();
+                showToast(disabled ? 'Oda sohbeti kapatıldı. Yalnızca yöneticiler yazabilir.' : 'Oda sohbeti yeniden açıldı.', 'success');
+            } catch (e) {
+                console.error('Oda sohbeti ayarı değiştirilemedi:', e);
+                showToast('Oda sohbeti ayarı kaydedilemedi.', 'error');
+            }
         }
 
         function toggleRoomLock() {
@@ -8214,11 +8317,24 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                     : '<div class="sticker-empty">Henüz kişisel çıkartman yok. + menüsünden kendi çıkartmanı ekleyebilirsin.</div>';
             } catch (e) { console.error(e); grid.innerHTML = '<div class="sticker-empty">Kişisel çıkartmalar yüklenemedi.</div>'; }
         }
+        function updateRoomChatWriteAccess() {
+            const input = document.getElementById('chatInput');
+            if (!input) return;
+            const room = activeRoomData;
+            const privateRecipients = Array.from(selectedChatRecipients || []).filter(username => (room?.members || []).includes(username));
+            const blocked = !!(room?.chatDisabled && !isRoomAdmin(room) && privateRecipients.length === 0);
+            input.readOnly = blocked;
+            input.placeholder = blocked ? 'Oda sohbeti kapalı. Özel mesaj için alıcı seçin.' : 'Mesaj yazın...';
+            const sendButton = document.querySelector('#roomChatArea .chat-input-area > button.btn');
+            if (sendButton) sendButton.disabled = blocked;
+        }
+
         function roomPostBlockReason() {
             const r = activeRoomData;
             if (!r) return 'Oda açık değil.';
             if (db.users[currentUser]?.restricted && !isAdminSession() && !restrictedUserIsCleared(currentUser, db.users[currentUser])) return 'Hesabınız kısıtlı. Önce doğrulama yapmalısınız.';
             if ((r.muted || []).includes(currentUser) && !isAdminSession()) return 'Oda yöneticisi tarafından engellendiniz.';
+            if (r.chatDisabled && !isRoomAdmin(r)) return 'Oda sohbeti yönetici tarafından devre dışı bırakıldı. Yalnızca oda yöneticileri yazabilir.';
             if (roomIsSystemLocked(r) && !isRoomAdmin(r)) return systemLockedRoomMessage();
             if (r.roomAccess?.locked && !isRoomAdmin(r)) return 'Oda kilitli, şu anda sadece yöneticiler mesaj yazabilir.';
             return '';
@@ -8404,8 +8520,9 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
         function setChatRecipient(username, checked) {
             if (checked) selectedChatRecipients.add(username); else selectedChatRecipients.delete(username);
             updateChatRecipientBadge();
+            updateRoomChatWriteAccess();
         }
-        function clearChatRecipients() { selectedChatRecipients.clear(); renderChatRecipientPanel(); }
+        function clearChatRecipients() { selectedChatRecipients.clear(); renderChatRecipientPanel(); updateRoomChatWriteAccess(); }
         function closeChatRecipientPanel() { const panel = document.getElementById('chatRecipientPanel'); if (panel) panel.classList.remove('show'); }
         function updateChatRecipientBadge() {
             const badge = document.getElementById('chatRecipientCount');
@@ -8413,6 +8530,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             const count = selectedChatRecipients.size;
             badge.textContent = count ? String(count) : '';
             badge.classList.toggle('show', count > 0);
+            updateRoomChatWriteAccess();
         }
         function visibleRoomMessage(m, room) {
             // Özel mesajlar yalnızca oda içindeki Özel Bildirimler kutusunda görünür;
@@ -8457,11 +8575,12 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             await backendReady;
             if (db.users[currentUser]?.restricted && !isAdminSession() && !restrictedUserIsCleared(currentUser, db.users[currentUser])) return showToast('Hesabınız kısıtlı. Önce doğrulama yapmalısınız.', 'error');
             if (!activeRoom || !activeRoomData) return;
+            const hasPrivateRoomRecipients = !editingMsgId && Array.from(selectedChatRecipients).some(u => (activeRoomData.members || []).includes(u));
             if ((activeRoomData.muted || []).includes(currentUser) && !isAdminSession()) return showToast("Oda yöneticisi tarafından engellendiniz.", "error");
+            if (activeRoomData.chatDisabled && !isRoomAdmin(activeRoomData) && !hasPrivateRoomRecipients) return showToast('Oda sohbeti yönetici tarafından devre dışı bırakıldı. Özel mesaj için alıcı seçin.', 'error');
             if (roomIsSystemLocked(activeRoomData) && !isRoomAdmin(activeRoomData)) return showToast(systemLockedRoomMessage(), "error");
             if (activeRoomData.roomAccess?.locked && !isRoomAdmin(activeRoomData)) return showToast("Oda kilitli, şu anda sadece yöneticiler mesaj yazabilir.", "error");
             const text = document.getElementById('chatInput').value.trim();
-            const hasPrivateRoomRecipients = !editingMsgId && Array.from(selectedChatRecipients).some(u => (activeRoomData.members || []).includes(u));
             if (!(await enforceMessageSafety(text, hasPrivateRoomRecipients ? 'private_message' : 'oda'))) return;
             const fileInp = document.getElementById('chatImage');
             if (editingMsgId) {
@@ -8662,6 +8781,8 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
         async function toggleMessageReaction(msgId, emoji) {
             document.querySelectorAll('.emoji-quick-picker.show').forEach(el => el.classList.remove('show'));
             if (!activeRoom || !currentUser) return;
+            const reactionBlockReason = roomPostBlockReason();
+            if (reactionBlockReason) return showToast(reactionBlockReason, 'error');
             try {
                 await backendReady;
                 await dataStore.collection('rooms').doc(activeRoom).transform(data => {
