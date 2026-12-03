@@ -3910,7 +3910,9 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
         async function showPlusReferralCampaignOnce() {
             if (!currentUser || currentUser === ADMIN_USER || plusReferralCampaignBusy) return;
             const announcement = document.getElementById('announcementModalOverlay');
+            const splash = document.getElementById('brSplash');
             const referral = document.getElementById('plusReferralCampaignOverlay');
+            if (splash && !splash.classList.contains('br-splash-hide')) return;
             if (!referral || (announcement && getComputedStyle(announcement).display !== 'none')) return;
             plusReferralCampaignBusy = true;
             try {
@@ -4046,6 +4048,10 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 }
                 if (!activeAnnouncement || !announcementIsActive(activeAnnouncement)) await loadAnnouncementState();
                 if (activeAnnouncement && announcementIsActive(activeAnnouncement)) renderMandatoryAnnouncement(activeAnnouncement);
+                const announcementOverlay = document.getElementById('announcementModalOverlay');
+                if (!announcementOverlay || getComputedStyle(announcementOverlay).display === 'none') {
+                    setTimeout(showPlusReferralCampaignOnce, 180);
+                }
             } catch (e) { console.warn('Zorunlu duyuru gösterilemedi:', e); }
         }
 
