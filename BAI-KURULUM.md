@@ -1,10 +1,10 @@
-# Timinay — BAI ve Supabase kurulum notları
+# Taskey — BAI ve Supabase kurulum notları
 
-Bu belge, Timinay uygulamasındaki BAI, Plus üyelik denetimi ve Supabase dağıtım adımlarını açıklar. Uygulamanın ana arayüzü `index.html` ve Supabase bağlantı katmanı `supabase-bridge.js` dosyalarındadır.
+Bu belge, Taskey uygulamasındaki BAI, Plus üyelik denetimi ve Supabase dağıtım adımlarını açıklar. Uygulamanın ana arayüzü `index.html` ve Supabase bağlantı katmanı `supabase-bridge.js` dosyalarındadır.
 
 ## Supabase SQL
 
-**Yeni Supabase projesi:** `SUPABASE_TUM_KURULUM.sql` dosyasını SQL Editor'de baştan sona bir kez çalıştır. Bu dosya temel şemayı, güvenlik politikalarını, BAI sayaçlarını, oda kısıtlama fonksiyonlarını ve Timinay Plus migration'ını içerir.
+**Yeni Supabase projesi:** `SUPABASE_TUM_KURULUM.sql` dosyasını SQL Editor'de baştan sona bir kez çalıştır. Bu dosya temel şemayı, güvenlik politikalarını, BAI sayaçlarını, oda kısıtlama fonksiyonlarını ve Taskey Plus migration'ını içerir.
 
 **Daha önce temel SQL'i kurulmuş proje:** `SUPABASE_FOREVER_PLUS_MIGRATION.sql` dosyasını bir kez çalıştır. Projende oda katılım/kısıtlama yamaları henüz yoksa önce `SUPABASE_BAI_ODA_KISITLAMA_MIGRATION.sql`, ardından Forever Plus migration'ını çalıştır.
 
@@ -12,8 +12,8 @@ Plus migration; yalnızca `A_UR_A_XX` hesabına kullanıcı adıyla Plus verme/k
 
 ## Plus özelliklerinin kapsamı
 
-- Standart hesap: en fazla 40 kişisel çıkartma; hazır Timinay animasyon paketini görüntüleyebilir ancak gönderemez.
-- Plus hesap: en fazla 200 kişisel çıkartma ve 160 özgün, kategorilere ayrılmış, SVG tabanlı hazır animasyonlu Timinay çıkartması.
+- Standart hesap: en fazla 40 kişisel çıkartma; hazır Taskey animasyon paketini görüntüleyebilir ancak gönderemez.
+- Plus hesap: en fazla 200 kişisel çıkartma ve 160 özgün, kategorilere ayrılmış, SVG tabanlı hazır animasyonlu Taskey çıkartması.
 - GIF/APNG/animasyonlu WebP kişisel çıkartma yükleme Plus üyeliği gerektirir; dosya boyutu 8 MB ile sınırlıdır.
 - 16 yerleşik uygulama simgesi paketle gelir. Plus üyesi listeden seçer; yeni görsel yüklemesi gerekmez. Favicon/manifest değişimi uygulamada otomatik uygulanır; işletim sistemine önceden yüklenmiş PWA simgesinin yenilenme süresi tarayıcıya bağlıdır.
 - Emoji Laboratuvarı Unicode emoji kabul eder ve bir bileşimde 64 emojiye kadar yerel çıkartma üretir. Bu işlem üçüncü taraf Emoji Kitchen servisine bağlı değildir.
@@ -68,7 +68,7 @@ Bu proje tek başına ücretsiz model/arama servisi sağlamaz. Seçilen sağlay�
 
 ## Ön yüzü yayımla
 
-GitHub Pages veya başka bir statik barındırmaya `index.html`, `supabase-bridge.js`, `aurai-widget.js`, `sw.js`, `manifest*.json` ve `icons/` klasörünü birlikte yükle. PWA önbellek adı `timinay-v25` olarak güncellendi.
+GitHub Pages veya başka bir statik barındırmaya `index.html`, `supabase-bridge.js`, `aurai-widget.js`, `sw.js`, `manifest*.json` ve `icons/` klasörünü birlikte yükle. PWA önbellek adı `taskey-v25` olarak güncellendi.
 
 ## Kontrol
 
@@ -79,7 +79,7 @@ node --test tests/*.cjs
 
 Edge Function'ları yayımladıktan ve SQL'i uyguladıktan sonra normal kullanıcıyla Plus dışı davranışları; `A_UR_A_XX` hesabıyla kullanıcı adı üzerinden Plus verme/kaldırmayı ve Plus test hesabıyla her özelliği ayrı ayrı dene.
 
-## Timinay Plus BAI davranışı
+## Taskey Plus BAI davranışı
 
 Plus yetkisi, Edge Function içinde oturumun Supabase Auth UID değeriyle `aurax_base_is_plus_user` RPC üzerinden doğrulanır; istemcinin gönderdiği `plusMember` alanına güvenilmez. Plus hesapların kişisel günlük BAI sohbet sayacı uygulanmaz. Ayrıca Plus isteklerinde gelişmiş BAI sistem yönergesi ve daha yüksek yanıt token bütçesi kullanılır; Ollama sağlayıcısında da Plus için tam yönerge otomatik etkinleştirilir.
 
