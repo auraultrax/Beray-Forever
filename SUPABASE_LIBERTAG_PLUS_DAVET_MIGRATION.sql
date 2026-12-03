@@ -125,8 +125,7 @@ for each row execute function public.aurax_protect_user_entitlements();
 
 
 -- Yönetici Plus süresini 1-30 gün veya 1-12 takvim ayı olarak belirleyebilir.
-drop function if exists public.aurax_admin_set_plus_member(text, boolean);
-create function public.aurax_admin_set_plus_member(
+create or replace function public.aurax_admin_set_plus_member(
   p_username text,
   p_enabled boolean,
   p_duration_value integer default 7,
@@ -209,6 +208,18 @@ $$;
 revoke all on function public.aurax_admin_set_plus_member(text, boolean, integer, text) from public, anon;
 grant execute on function public.aurax_admin_set_plus_member(text, boolean, integer, text) to authenticated, service_role;
 
+-- Eski istemci sürümleri için 2 parametreli imza da sınırlı 7 günlük varsayılanı kullanır.
+create or replace function public.aurax_admin_set_plus_member(p_username text, p_enabled boolean)
+returns jsonb
+language sql
+security definer
+set search_path = ''
+as $
+  select public.aurax_admin_set_plus_member(p_username, p_enabled, 7, 'days');
+$;
+revoke all on function public.aurax_admin_set_plus_member(text, boolean) from public, anon;
+grant execute on function public.aurax_admin_set_plus_member(text, boolean) to authenticated, service_role;
+
 
 -- Davet kampanyası: popup her hesapta bir kez, kod başına birden çok davet kabul edilir.
 create table if not exists public.plus_referral_campaign_views (
@@ -219,7 +230,6 @@ create table if not exists public.plus_referral_campaign_views (
 
 create table if not exists public.plus_referral_codes (
   owner_auth_uid uuid primary key,
-  owner_username text not null,
   code text not null unique check (code ~ '^[0-9]{6}$'),
   created_at timestamptz not null default clock_timestamp(),
   is_active boolean not null default true
@@ -228,9 +238,7 @@ create table if not exists public.plus_referral_codes (
 create table if not exists public.plus_referral_redemptions (
   id uuid primary key default gen_random_uuid(),
   inviter_auth_uid uuid not null,
-  inviter_username text not null,
   invitee_auth_uid uuid not null unique,
-  invitee_username text not null,
   code text not null,
   redeemed_at timestamptz not null default clock_timestamp()
 );
@@ -332,8 +340,8 @@ begin
   for v_try in 1..30 loop
     v_code := lpad(floor(random() * 1000000)::integer::text, 6, '0');
     begin
-      insert into public.plus_referral_codes(owner_auth_uid, owner_username, code)
-      values (auth.uid(), v_username, v_code);
+      insert into public.plus_referral_codes(owner_auth_uid, code)
+      values (auth.uid(), v_code);
       return jsonb_build_object('ok', true, 'code', v_code, 'username', v_username);
     exception when unique_violation then
       select c.code into v_code
@@ -451,10 +459,16 @@ begin
   end if;
 
   insert into public.plus_referral_redemptions(
-    inviter_auth_uid, inviter_username, invitee_auth_uid, invitee_username, code
+    inviter_auth_uid, invitee_auth_uid, code
   ) values (
-    v_inviter_uid, v_inviter_user_id, auth.uid(), v_invitee_user_id, v_code
-  );
+    v_inviter_uid, auth.uid(), v_code
+  )
+  on conflict (invitee_auth_uid) do nothing;
+
+  if not found then
+    return jsonb_build_object('ok', false, 'reason', 'already_used',
+      'message', 'Bu hesap daha önce bir davet kodu kullanmış.');
+  end if;
 
   v_plus_active := case
     when coalesce(v_inviter_data ->> 'plusMember', 'false') <> 'true' then false
