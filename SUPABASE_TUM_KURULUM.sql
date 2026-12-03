@@ -2210,6 +2210,8 @@ notify pgrst, 'reload schema';
 -- ============================================================================
 
 -- ============================================================================
+
+-- ============================================================================
 -- LIBERTAG PLUS SÜRELERİ, ARKADAŞ DAVETİ, ÇIKARTMA KORUMASI VE HESAP SİLME LOGU
 -- Mevcut kurulum: Supabase SQL Editor üzerinden bir kez çalıştırın.
 -- Yeni kurulum: Aynı içerik SUPABASE_TUM_KURULUM.sql dosyasına da eklenmiştir.
