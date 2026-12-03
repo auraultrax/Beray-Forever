@@ -1,8 +1,8 @@
 {
-  "name": "CALLOUT",
-  "short_name": "CALLOUT",
+  "name": "LIBERTAG",
+  "short_name": "LIBERTAG",
   "id": "./",
-  "description": "CALLOUT sosyal platformu — Supabase destekli sosyal deneyim",
+  "description": "LIBERTAG sosyal platformu — Supabase destekli sosyal deneyim",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
