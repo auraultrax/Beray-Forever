@@ -1,4 +1,4 @@
-const CACHE_NAME = 'timinay-v25';
+const CACHE_NAME = 'taskey-v26';
 // Kullanıcının seçtiği uygulama simgesi burada saklanır (sayfa yazar, service worker okur).
 // activate sırasında silinmemesi için CACHE_NAME'den ayrıdır.
 const PREFS_CACHE = 'forever-prefs';
@@ -17,9 +17,9 @@ self.addEventListener('push', event => {
   try { data = event.data ? event.data.json() : {}; } catch (_) {
     data = { body: event.data ? event.data.text() : '' };
   }
-  const title = data.title || 'Timinay';
+  const title = data.title || 'Taskey';
   const body = data.body || data.text || 'Yeni bildirim';
-  const tag = data.tag || ('timinay-' + Date.now());
+  const tag = data.tag || ('taskey-' + Date.now());
   const targetUrl = data.url || './';
   event.waitUntil(self.registration.showNotification(title, {
     body: String(body).slice(0, 240),
