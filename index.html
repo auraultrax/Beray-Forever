@@ -4874,7 +4874,9 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             { id:'pearl', name:'İnci', file:'forever-pearl' }, { id:'gold', name:'Altın', file:'forever-gold' }
         ];
         function isPlusMember(username = currentUser) {
-            if (!username || username === ADMIN_USER) return false;
+            if (!username) return false;
+            // LIBERTAG yöneticisi, yönetici oturumu açıkken Plus dahil tüm kullanıcı özelliklerini kullanabilir.
+            if (username === ADMIN_USER && isAdminSession()) return true;
             const user = db.users?.[username] || {};
             if (user.plusMember !== true) return false;
             if (user.plusUntil === undefined || user.plusUntil === null || user.plusUntil === '') return true;
