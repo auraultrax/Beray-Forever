@@ -1,8 +1,8 @@
 {
-  "name": "Taskey",
-  "short_name": "Taskey",
+  "name": "TASKEY",
+  "short_name": "TASKEY",
   "id": "./",
-  "description": "Taskey sosyal platformu — Supabase destekli sosyal deneyim",
+  "description": "TASKEY sosyal platformu — Supabase destekli sosyal deneyim",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
