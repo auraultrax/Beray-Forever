@@ -2208,6 +2208,8 @@ notify pgrst, 'reload schema';
 -- ============================================================================
 
 -- ============================================================================
+
+-- ============================================================================
 -- LIBERTAG PLUS SÜRELERİ, ARKADAŞ DAVETİ, ÇIKARTMA KORUMASI VE HESAP SİLME LOGU
 -- Mevcut kurulum: Supabase SQL Editor üzerinden bir kez çalıştırın.
 -- Yeni kurulum: Aynı içerik SUPABASE_TUM_KURULUM.sql dosyasına da eklenmiştir.
@@ -2325,7 +2327,8 @@ begin
 
   return new;
 end;
-$$;
+$;
+revoke all on function public.aurax_protect_user_entitlements() from public, anon, authenticated;
 
 drop trigger if exists aurax_protect_user_entitlements on public.users;
 create trigger aurax_protect_user_entitlements
