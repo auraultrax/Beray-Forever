@@ -106,7 +106,17 @@ Deno.serve(async (req) => {
         next.likedBy = d.likedBy.filter((name) => name !== username); changed = true;
       }
       if (Array.isArray(d.comments)) {
-        const comments = d.comments.filter((c: Record<string, unknown>) => String(c?.author || c?.username || "") !== username);
+        const comments = d.comments
+          .filter((comment: Record<string, unknown>) => String(comment?.author || comment?.username || "") !== username)
+          .map((comment: Record<string, unknown>) => {
+            if (!Array.isArray(comment.replies)) return comment;
+            const replies = comment.replies.filter((reply: Record<string, unknown>) => String(reply?.author || reply?.username || "") !== username);
+            if (replies.length !== comment.replies.length) {
+              changed = true;
+              return { ...comment, replies };
+            }
+            return comment;
+          });
         if (comments.length !== d.comments.length) { next.comments = comments; changed = true; }
       }
       if (changed) {
@@ -114,6 +124,30 @@ Deno.serve(async (req) => {
         if (error) throw new Error(`Gönderi etkileşimleri temizlenemedi: ${error.message}`);
       }
     }
+
+    // Diğer profillerdeki takipçi/takip listelerinden silinen hesabı çıkar.
+    const userRows = await getAllRows(admin, "users");
+    let updatedProfiles = 0;
+    for (const row of userRows) {
+      if (row.id === username) continue;
+      const d = row.data || {};
+      const next: Record<string, unknown> = { ...d };
+      let changed = false;
+      if (Array.isArray(d.followers) && d.followers.includes(username)) {
+        next.followers = d.followers.filter((name) => name !== username);
+        changed = true;
+      }
+      if (Array.isArray(d.following) && d.following.includes(username)) {
+        next.following = d.following.filter((name) => name !== username);
+        changed = true;
+      }
+      if (changed) {
+        const { error } = await admin.from("users").update({ data: next }).eq("id", row.id);
+        if (error) throw new Error(`Takip ilişkileri temizlenemedi: ${error.message}`);
+        updatedProfiles++;
+      }
+    }
+    removedCounts.userProfilesUpdated = updatedProfiles;
 
     // Oda üyelikleri, kullanıcının eski mesajları ve mesaj tepkileri temizlenir.
     const rooms = await getAllRows(admin, "rooms");
