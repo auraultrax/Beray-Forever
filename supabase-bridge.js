@@ -363,6 +363,7 @@
       let timer = null;
       let channel = null;
       let poll = null;
+      const alwaysPoll = this._table === 'notifications';
       const onLocalWrite = (e) => { if (e && e.detail && e.detail.table === this._table) schedule(); };
       const emit = async () => {
         if (stopped) return;
@@ -384,12 +385,15 @@
         .on('postgres_changes', { event: '*', schema: 'public', table: realtimeTable }, schedule)
         .subscribe((status) => {
           if (stopped) return;
-          if (status === 'SUBSCRIBED') { if (poll) { clearInterval(poll); poll = null; } }
+          if (status === 'SUBSCRIBED') { if (poll && !alwaysPoll) { clearInterval(poll); poll = null; } }
           else if ((status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') && !poll) {
-            // Realtime çalışmıyorsa (yayın/yetki ayarı eksik) 10 sn'de bir yenile.
+            // Realtime kapalı/gecikmeli olsa da kişisel bildirimler kaçmasın.
             poll = setInterval(emit, 10000);
           }
         });
+      // Notifications: WebSocket SUBSCRIBED olsa bile tarayıcı/uyku durumu paket kaçırabilir.
+      // 8 saniyelik düşük frekanslı kontrol, anlık dinleyiciye yedek olur.
+      if (alwaysPoll && !poll) poll = setInterval(emit, 8000);
       return () => {
         stopped = true;
         clearTimeout(timer);
