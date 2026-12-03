@@ -214,6 +214,20 @@ Deno.serve(async (req) => {
       .eq("event_id", auditEventId);
     if (auditUpdateError) throw new Error(`Silme denetim kaydı tamamlanamadı: ${auditUpdateError.message}`);
 
+    // Önce bütün oturumların yenileme belirteçlerini iptal et.
+    // JWT erişim belirteçleri kendi exp zamanına kadar geçerli kalabilir.
+    try {
+      const revokeResponse = await fetch(`${supabaseUrl}/auth/v1/logout?scope=global`, {
+        method: "POST",
+        headers: { apikey: anonKey, Authorization: `Bearer ${token}` },
+      });
+      if (!revokeResponse.ok) {
+        console.warn("Tüm oturumların yenileme belirteçleri iptal edilemedi:", revokeResponse.status);
+      }
+    } catch (revokeError) {
+      console.warn("Oturum iptali isteği tamamlanamadı:", revokeError);
+    }
+
     const { error: authDeleteError } = await admin.auth.admin.deleteUser(authUser.id);
     if (authDeleteError) throw new Error(`Supabase Auth hesabı silinemedi: ${authDeleteError.message}`);
 
