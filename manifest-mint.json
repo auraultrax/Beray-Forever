@@ -1,6 +1,6 @@
 {
-  "name": "VORA",
-  "short_name": "VORA",
+  "name": "CALLOUT",
+  "short_name": "CALLOUT",
   "start_url": "./?source=pwa",
   "scope": "./",
   "display": "standalone",
