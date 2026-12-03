@@ -6829,9 +6829,9 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             list.innerHTML = rooms.length
                 ? rooms.map(r => {
                     const avatar = isSafeMediaUrl(r.roomAvatarUrl)
-                        ? \`<img class="room-item-avatar" src="\${escapeHTML(r.roomAvatarUrl)}" alt="">\`
+                        ? `<img class="room-item-avatar" src="${escapeHTML(r.roomAvatarUrl)}" alt="">`
                         : '<div class="room-item-avatar room-item-avatar-empty"><i class="fa-solid fa-comments"></i></div>';
-                    return \`<div class="room-item" onclick="enterMyRoom(\${safeJsArg(r.id)})">\${avatar}<div class="room-item-copy"><strong>\${escapeHTML(r.displayName || r.id)}</strong><span>\${(r.members||[]).length} üye</span></div></div>\`;
+                    return `<div class="room-item" onclick="enterMyRoom(${safeJsArg(r.id)})">${avatar}<div class="room-item-copy"><strong>${escapeHTML(r.displayName || r.id)}</strong><span>${(r.members||[]).length} üye</span></div></div>`;
                 }).join('')
                 : '<p class="my-rooms-empty">Henüz girdiğin bir oda yok.</p>';
         }
