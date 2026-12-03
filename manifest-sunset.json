@@ -1,8 +1,8 @@
 {
-  "name": "Timinay",
-  "short_name": "Timinay",
+  "name": "TASKEY",
+  "short_name": "TASKEY",
   "id": "./",
-  "description": "Timinay sosyal platformu — Supabase destekli sosyal deneyim",
+  "description": "TASKEY sosyal platformu — Supabase destekli sosyal deneyim",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
