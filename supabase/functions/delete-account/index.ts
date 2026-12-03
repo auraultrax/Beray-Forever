@@ -81,6 +81,19 @@ Deno.serve(async (req) => {
   if (requestedUsername && requestedUsername !== username) return json({ error: "İstenen kullanıcı adı giriş hesabıyla eşleşmiyor." }, 403);
   if (username.toUpperCase() === "A_UR_A_XX") return json({ error: "Sistem yönetici hesabı bu uç noktadan silinemez." }, 403);
 
+  // Denetim kaydı hiçbir kullanıcı adı, e-posta, Auth UID, IP veya profil verisi içermez.
+  const removedCounts: Record<string, number> = {};
+  const { data: auditRow, error: auditInsertError } = await admin
+    .from("account_deletion_audit")
+    .insert({ status: "started", method: "self_service" })
+    .select("event_id")
+    .single();
+  if (auditInsertError || !auditRow?.event_id) {
+    console.error("Anonim hesap silme denetim kaydı açılamadı:", auditInsertError);
+    return json({ error: "Silme denetim kaydı başlatılamadı. Önce LIBERTAG Plus/Davet SQL göçünü çalıştırın." }, 500);
+  }
+  const auditEventId = String(auditRow.event_id);
+
   try {
     // Başka gönderilerin yorum/beğeni listelerinden de hesap referansını çıkar.
     const posts = await getAllRows(admin, "posts");
@@ -104,6 +117,7 @@ Deno.serve(async (req) => {
 
     // Oda üyelikleri, kullanıcının eski mesajları ve mesaj tepkileri temizlenir.
     const rooms = await getAllRows(admin, "rooms");
+    removedCounts.roomsScanned = rooms.length;
     for (const row of rooms) {
       const d = row.data || {};
       const next: Record<string, unknown> = { ...d };
@@ -135,21 +149,46 @@ Deno.serve(async (req) => {
 
     // Kullanıcıya bağlı belge tablolarını temizle. Generic Forever tabloları {id, data jsonb} biçimindedir.
     const notifications = await getAllRows(admin, "notifications");
-    await deleteIds(admin, "notifications", notifications.filter(r => r.data?.to === username || r.data?.from === username).map(r => r.id));
+    const notificationIds = notifications.filter(r => r.data?.to === username || r.data?.from === username).map(r => r.id);
+    removedCounts.notifications = notificationIds.length;
+    await deleteIds(admin, "notifications", notificationIds);
+
     const votes = await getAllRows(admin, "votes");
-    await deleteIds(admin, "votes", votes.filter(r => r.data?.voter === username || r.data?.target === username).map(r => r.id));
+    const voteIds = votes.filter(r => r.data?.voter === username || r.data?.target === username).map(r => r.id);
+    removedCounts.votes = voteIds.length;
+    await deleteIds(admin, "votes", voteIds);
+
     const reports = await getAllRows(admin, "reports");
-    await deleteIds(admin, "reports", reports.filter(r => r.data?.reportedBy === username || r.data?.author === username || r.data?.from === username).map(r => r.id));
+    const reportIds = reports.filter(r => r.data?.reportedBy === username || r.data?.author === username || r.data?.from === username).map(r => r.id);
+    removedCounts.reports = reportIds.length;
+    await deleteIds(admin, "reports", reportIds);
+
     const pushRows = await getAllRows(admin, "push_tokens");
-    await deleteIds(admin, "push_tokens", pushRows.filter(r => r.data?.username === username).map(r => r.id));
+    const pushIds = pushRows.filter(r => r.data?.username === username).map(r => r.id);
+    removedCounts.pushTokens = pushIds.length;
+    await deleteIds(admin, "push_tokens", pushIds);
 
     // Gönderilerin belge kimliği genellikle rastgeledir; hesabın tüm gönderilerini yazardaki kullanıcı adına göre sil.
-    await deleteIds(admin, "posts", posts.filter(r => String(r.data?.author || r.data?.username || "") === username).map(r => r.id));
+    const ownPostIds = posts.filter(r => String(r.data?.author || r.data?.username || "") === username).map(r => r.id);
+    removedCounts.posts = ownPostIds.length;
+    await deleteIds(admin, "posts", ownPostIds);
 
     for (const table of ["statuses", "restrictions", "restriction_codes", "banned_users"]) {
       const { error } = await admin.from(table).delete().eq("id", username);
       if (error && !/does not exist|schema cache/i.test(error.message)) throw new Error(`${table} kaydı silinemedi: ${error.message}`);
     }
+    // Davet kampanyası verilerindeki Auth UID bağlantılarını da sil.
+    for (const table of ["plus_referral_campaign_views", "plus_referral_attempts"]) {
+      const { error } = await admin.from(table).delete().eq("auth_uid", authUser.id);
+      if (error && !/does not exist|schema cache/i.test(error.message)) throw new Error(`${table} kaydı silinemedi: ${error.message}`);
+    }
+    const { error: referralCodeError } = await admin.from("plus_referral_codes").delete().eq("owner_auth_uid", authUser.id);
+    if (referralCodeError && !/does not exist|schema cache/i.test(referralCodeError.message)) throw new Error(`Davet kodu silinemedi: ${referralCodeError.message}`);
+    const { error: invitedByError } = await admin.from("plus_referral_redemptions").delete().eq("inviter_auth_uid", authUser.id);
+    if (invitedByError && !/does not exist|schema cache/i.test(invitedByError.message)) throw new Error(`Davet geçmişi silinemedi: ${invitedByError.message}`);
+    const { error: redeemedError } = await admin.from("plus_referral_redemptions").delete().eq("invitee_auth_uid", authUser.id);
+    if (redeemedError && !/does not exist|schema cache/i.test(redeemedError.message)) throw new Error(`Kullanılan davet kaydı silinemedi: ${redeemedError.message}`);
+
     const { error: userError } = await admin.from("users").delete().eq("id", username);
     if (userError) throw new Error(`Profil silinemedi: ${userError.message}`);
     const { error: linkDeleteError } = await admin.from("account_links").delete().eq("id", authUser.id);
@@ -169,12 +208,23 @@ Deno.serve(async (req) => {
       console.warn("Kullanıcı medya dosyaları temizlenemedi:", storageError);
     }
 
+    // Kimliksiz denetim satırını hesap Auth kaydı silinmeden hemen önce tamamla.
+    const { error: auditUpdateError } = await admin.from("account_deletion_audit")
+      .update({ status: "completed", completed_at: new Date().toISOString(), removed_counts: removedCounts })
+      .eq("event_id", auditEventId);
+    if (auditUpdateError) throw new Error(`Silme denetim kaydı tamamlanamadı: ${auditUpdateError.message}`);
+
     const { error: authDeleteError } = await admin.auth.admin.deleteUser(authUser.id);
     if (authDeleteError) throw new Error(`Supabase Auth hesabı silinemedi: ${authDeleteError.message}`);
 
-    return json({ ok: true, message: "Forever hesabı ve erişilebilen ilişkili verileri silindi." });
+    return json({ ok: true, message: "Profil ve hesaba bağlı veriler silindi. Kimlik bilgisi içermeyen denetim kaydı saklandı." });
   } catch (error) {
     console.error("delete-account failed", error);
-    return json({ error: error instanceof Error ? error.message : "Hesap silme işlemi başarısız." }, 500);
+    const reason = error instanceof Error ? error.message : "Hesap silme işlemi başarısız.";
+    const { error: auditFailureError } = await admin.from("account_deletion_audit")
+      .update({ status: "failed", completed_at: new Date().toISOString(), removed_counts: removedCounts })
+      .eq("event_id", auditEventId);
+    if (auditFailureError) console.error("Anonim silme logu güncellenemedi:", auditFailureError);
+    return json({ error: reason }, 500);
   }
 });
