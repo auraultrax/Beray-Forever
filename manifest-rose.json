@@ -1,8 +1,8 @@
 {
-  "name": "Forever",
-  "short_name": "Forever",
+  "name": "Timinay",
+  "short_name": "Timinay",
   "id": "./",
-  "description": "Forever sosyal platformu — Supabase destekli sosyal deneyim",
+  "description": "Timinay sosyal platformu — Supabase destekli sosyal deneyim",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
