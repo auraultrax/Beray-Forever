@@ -46,8 +46,8 @@ Deno.serve(async (req) => {
   const { data: authData, error: authError } = await caller.auth.getUser(token);
   if (authError || !authData?.user) return json({ error: "Oturum doğrulanamadı." }, 401);
   const ip = (req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || "unknown").split(",")[0].trim().slice(0, 100);
-  const ipLimit = await consumeLimit(admin, serviceKey, "push-notify:ip:" + ip, 60, 300);
-  const userLimit = await consumeLimit(admin, serviceKey, "push-notify:user:" + authData.user.id, 20, 300);
+  const ipLimit = await consumeLimit(admin, serviceKey, "push-notify:ip:" + ip, 300, 300);
+  const userLimit = await consumeLimit(admin, serviceKey, "push-notify:user:" + authData.user.id, 120, 300);
   if (ipLimit.error || userLimit.error) return json({ error: "Bildirim güvenlik kontrolü kullanılamıyor." }, 503);
   if (ipLimit.data?.allowed !== true || userLimit.data?.allowed !== true) return json({ error: "Çok fazla bildirim isteği. 5 dakika sonra tekrar deneyin." }, 429);
 
@@ -88,19 +88,27 @@ Deno.serve(async (req) => {
     });
 
     let sent = 0;
+    let failed = 0;
     const staleIds: string[] = [];
+    const failureStatuses: Record<string, number> = {};
     await Promise.all(subs.map(async (row) => {
       try {
         await webpush.sendNotification(row.data.subscription, payloadText, { TTL: 60 * 60 * 24 });
         sent += 1;
       } catch (err) {
         const statusCode = Number((err as { statusCode?: number })?.statusCode || 0);
-        if (statusCode === 404 || statusCode === 410) staleIds.push(String(row.id));
-        else console.warn("Web Push aboneliğine gönderilemedi:", statusCode, (err as Error)?.message || err);
+        if (statusCode === 404 || statusCode === 410) {
+          staleIds.push(String(row.id));
+        } else {
+          failed += 1;
+          const statusKey = String(statusCode || "unknown");
+          failureStatuses[statusKey] = (failureStatuses[statusKey] || 0) + 1;
+          console.warn("Web Push aboneliğine gönderilemedi:", statusCode, (err as Error)?.message || err);
+        }
       }
     }));
     if (staleIds.length) await admin.from("push_tokens").delete().in("id", staleIds);
-    return json({ ok: true, sent, removedExpired: staleIds.length });
+    return json({ ok: true, sent, failed, removedExpired: staleIds.length, failureStatuses });
   } catch (error) {
     console.error("push-notify failed", error);
     return json({ error: error instanceof Error ? error.message : "Push bildirimi gönderilemedi." }, 500);
