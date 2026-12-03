@@ -6839,8 +6839,8 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
         let activeRoomData = null;
         let replyingToMsg = null;
         let editingMsgId = null;
-        const QUICK_EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
-        const PLUS_QUICK_EMOJIS = ['👍','❤️','😂','😮','😢','🙏','🔥','🥰','😍','👏','🎉','💯','🤩','😎','🤔','🥳','✨','💜','💎','🌟','🙌','🤝','😱','🤣','🫶'];
+        const QUICK_EMOJIS = ['❤️', '😂', '😮', '😢', '🔥', '🙌'];
+        const PLUS_QUICK_EMOJIS = ['❤️','😂','🤣','😮','😢','😭','🥰','😍','🔥','👏','🎉','💯','😎','🤔','🥳','✨','💜','💎','🌟','🙌','🤝','😱','🫶','🙏','🚀'];
         function getQuickEmojis() { return isPlusMember() ? PLUS_QUICK_EMOJIS : QUICK_EMOJIS; }
 
         // Oda kurucusu VEYA sonradan yönetici yapılmış biri VEYA sistem yöneticisi.
@@ -8363,17 +8363,17 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             const privateRecipients = Array.from(selectedChatRecipients || []).filter(username => (room?.members || []).includes(username));
             const blocked = !!(room?.chatDisabled && !isRoomAdmin(room) && privateRecipients.length === 0);
             input.readOnly = blocked;
-            input.placeholder = blocked ? 'Oda sohbeti kapalı. Özel mesaj için alıcı seçin.' : 'Mesaj yazın...';
+            input.placeholder = blocked ? 'Oda sohbeti kapalı. Emoji tepkileri açık; özel mesaj için alıcı seçin.' : 'Mesaj yazın...';
             const sendButton = document.querySelector('#roomChatArea .chat-input-area > button.btn');
             if (sendButton) sendButton.disabled = blocked;
         }
 
-        function roomPostBlockReason() {
+        function roomPostBlockReason(options = {}) {
             const r = activeRoomData;
             if (!r) return 'Oda açık değil.';
             if (db.users[currentUser]?.restricted && !isAdminSession() && !restrictedUserIsCleared(currentUser, db.users[currentUser])) return 'Hesabınız kısıtlı. Önce doğrulama yapmalısınız.';
             if ((r.muted || []).includes(currentUser) && !isAdminSession()) return 'Oda yöneticisi tarafından engellendiniz.';
-            if (r.chatDisabled && !isRoomAdmin(r)) return 'Oda sohbeti yönetici tarafından devre dışı bırakıldı. Yalnızca oda yöneticileri yazabilir.';
+            if (r.chatDisabled && !isRoomAdmin(r) && !options.allowWhenChatDisabled) return 'Oda sohbeti yönetici tarafından devre dışı bırakıldı. Yalnızca oda yöneticileri yazabilir.';
             if (roomIsSystemLocked(r) && !isRoomAdmin(r)) return systemLockedRoomMessage();
             if (r.roomAccess?.locked && !isRoomAdmin(r)) return 'Oda kilitli, şu anda sadece yöneticiler mesaj yazabilir.';
             return '';
@@ -8820,7 +8820,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
         async function toggleMessageReaction(msgId, emoji) {
             document.querySelectorAll('.emoji-quick-picker.show').forEach(el => el.classList.remove('show'));
             if (!activeRoom || !currentUser) return;
-            const reactionBlockReason = roomPostBlockReason();
+            const reactionBlockReason = roomPostBlockReason({ allowWhenChatDisabled: true });
             if (reactionBlockReason) return showToast(reactionBlockReason, 'error');
             try {
                 await backendReady;
