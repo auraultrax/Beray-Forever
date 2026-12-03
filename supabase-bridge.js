@@ -364,12 +364,21 @@
       let channel = null;
       let poll = null;
       const alwaysPoll = this._table === 'notifications';
+      let lastNotificationSignature = null;
       const onLocalWrite = (e) => { if (e && e.detail && e.detail.table === this._table) schedule(); };
       const emit = async () => {
         if (stopped) return;
         try {
           const snapshot = await this.get();
-          if (!stopped) next(snapshot);
+          if (!stopped) {
+            const signature = alwaysPoll
+              ? snapshot.docs.map(doc => `${doc.id}:${doc._updatedAt || ''}`).join('|')
+              : null;
+            if (!alwaysPoll || signature !== lastNotificationSignature) {
+              if (alwaysPoll) lastNotificationSignature = signature;
+              next(snapshot);
+            }
+          }
         } catch (e) {
           if (!stopped && errorCb) errorCb(e);
         }
