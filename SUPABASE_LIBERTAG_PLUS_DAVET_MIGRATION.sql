@@ -15,7 +15,7 @@ set search_path = ''
 as $$
 declare
   v_plus boolean := false;
-  v_now_ms bigint := (extract(epoch from clock_timestamp()) * 1000)::bigint;
+  v_now_ms bigint := (extract(epoch from statement_timestamp()) * 1000)::bigint;
 begin
   if p_uid is null then
     return false;
@@ -541,5 +541,92 @@ grant all on table public.account_deletion_audit to service_role;
 
 comment on table public.account_deletion_audit is
   'Kimlik bilgisi içermeyen hesap silme denetim kayıtları. retention_until tarihinden önce silinmemelidir.';
+
+
+-- Kapalı oda sohbetinde normal üyelerin mesaj dizisini güncellemesini veritabanında da engelle.
+-- İstemci kontrolü tek başına yeterli olmadığından bu kontrol mevcut üyelik korumasına eklenir.
+create or replace function public.aurax_rooms_member_guard()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_user text;
+  v_key text;
+  v_old_members jsonb;
+  v_new_members jsonb;
+  v_diff int;
+begin
+  if auth.uid() is null then return new; end if;
+
+  if public.aurax_room_is_manager(old.data) then return new; end if;
+  if public.aurax_base_owns_data(old.data, old.id) then return new; end if;
+
+  v_user := public.aurax_base_current_username(auth.uid());
+  if v_user is null then
+    raise exception 'Bu odayı değiştirme yetkin yok.' using errcode = '42501';
+  end if;
+
+  for v_key in
+    select k
+    from (
+      select jsonb_object_keys(old.data) as k
+      union
+      select jsonb_object_keys(new.data)
+    ) s
+  loop
+    if (old.data -> v_key) is not distinct from (new.data -> v_key) then
+      continue;
+    end if;
+
+    if v_key in ('messages', 'drawing', 'youtubeSync', 'youtubeQueue', 'youtubeCurrentIndex') then
+      if not public.aurax_room_has_member(old.data) then
+        raise exception 'Bu odanın üyesi değilsin.' using errcode = '42501';
+      end if;
+
+      if v_key = 'messages'
+         and coalesce(old.data ->> 'chatDisabled', 'false') = 'true' then
+        raise exception 'Oda sohbeti yönetici tarafından kapatıldı. Yalnızca oda yöneticileri yazabilir.'
+          using errcode = '42501';
+      end if;
+      continue;
+    end if;
+
+    if v_key = 'members' then
+      v_old_members := case
+        when jsonb_typeof(old.data -> 'members') = 'array' then old.data -> 'members'
+        else '[]'::jsonb
+      end;
+      v_new_members := case
+        when jsonb_typeof(new.data -> 'members') = 'array' then new.data -> 'members'
+        else '[]'::jsonb
+      end;
+
+      select count(*) into v_diff
+      from (
+        (select e from jsonb_array_elements_text(v_old_members) as t(e)
+         except
+         select e from jsonb_array_elements_text(v_new_members) as t(e))
+        union all
+        (select e from jsonb_array_elements_text(v_new_members) as t(e)
+         except
+         select e from jsonb_array_elements_text(v_old_members) as t(e))
+      ) d
+      where d.e is distinct from v_user;
+
+      if v_diff > 0 then
+        raise exception 'Üye listesini yalnızca oda yöneticisi değiştirebilir.' using errcode = '42501';
+      end if;
+      continue;
+    end if;
+
+    raise exception 'Oda ayarını (%) yalnızca oda yöneticisi değiştirebilir.', v_key
+      using errcode = '42501';
+  end loop;
+
+  return new;
+end;
+$;
 
 notify pgrst, 'reload schema';
