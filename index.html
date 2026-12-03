@@ -491,6 +491,12 @@
         .msg-menu button.danger { color: var(--danger); }
         .msg-menu.msg-longpress-menu { position:fixed !important; z-index:120100 !important; min-width:190px; max-width:calc(100vw - 16px); max-height:min(65dvh,520px); overflow-y:auto; overscroll-behavior:contain; }
         .msg-menu.msg-longpress-menu.show { display:block; }
+        .msg-menu-reaction-block { padding:4px 3px 8px; margin:0 0 4px; border-bottom:1px solid var(--border); }
+        .msg-menu-reaction-title { padding:2px 6px 6px; color:var(--text-muted); font-size:.72rem; font-weight:800; }
+        .msg-menu-reactions { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:4px; }
+        .msg-menu .msg-menu-reactions button { display:grid; width:100%; min-width:0; place-items:center; padding:6px 0; text-align:center; font-size:1.15rem; line-height:1; }
+        .msg-menu .msg-menu-reactions button:hover { background:var(--bg-surface-hover); transform:scale(1.08); }
+        .msg-bubble { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:pan-y; }
 
         .emoji-quick-picker { display: none; position: absolute; top: 22px; z-index: 40; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 99px; padding: 6px 10px; gap: 6px; box-shadow: 0 12px 30px rgba(0,0,0,.45); }
         .me .emoji-quick-picker { right: 0; }
@@ -4353,6 +4359,17 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
         let notifFirstLoad = true;
         let pushToken = null;
         let pushInitPromise = null;
+        let pushDeliveryWarningAt = 0;
+
+        function reportPushDeliveryIssue(reason) {
+            console.warn('Bildirim cihazına teslim edilemedi:', reason || 'Bilinmeyen push hatası');
+            if (Date.now() - pushDeliveryWarningAt < 12000) return;
+            pushDeliveryWarningAt = Date.now();
+            const detail = String(reason || '').toLowerCase().includes('no-subscriptions')
+                ? 'Alıcının bu cihazında bildirim izni/aboneliği açık değil.'
+                : 'Uygulama içi bildirim kaydedildi; cihaz bildirimi gönderilemedi.';
+            showToast(detail, 'error');
+        }
 
         function notifTimeMs(value) {
             if (value && typeof value.toMillis === 'function') return value.toMillis();
@@ -4567,22 +4584,27 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 ...extra
             };
             const notificationRef = await dataStore.collection('notifications').add(payload);
-            // Push Edge Function is optional until deployed/configured; failure must not block in-app alerts.
-            triggerRemotePush(notificationRef.id).catch(e => console.warn('Arka plan bildirimi gönderilemedi:', e));
+            // Önce uygulama içi kaydı tamamla; cihaz push'u ayrı raporlanır ve kayıt kaybolmaz.
+            triggerRemotePush(notificationRef.id).then(result => {
+                if (!result || Number(result.sent || 0) < 1) reportPushDeliveryIssue(result?.reason || 'no-subscriptions');
+            }).catch(error => reportPushDeliveryIssue(error?.message || error));
             return notificationRef;
         }
 
         async function triggerRemotePush(notificationId) {
-            if (!notificationId || !currentUser) return;
-            const { data: sessionData } = await supabaseClient.auth.getSession();
+            if (!notificationId || !currentUser) throw new Error('Bildirim için giriş oturumu bulunamadı.');
+            const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
+            if (sessionError) throw new Error(sessionError.message || 'Oturum alınamadı.');
             const token = sessionData?.session?.access_token;
-            if (!token) return;
+            if (!token) throw new Error('Push göndermek için geçerli Supabase oturumu yok.');
             const response = await fetch(`${SUPABASE_URL}/functions/v1/push-notify`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}`, 'apikey': SUPABASE_PUBLISHABLE_KEY },
                 body: JSON.stringify({ notificationId })
             });
-            if (!response.ok) throw new Error(`push-notify HTTP ${response.status}: ${(await response.text()).slice(0, 180)}`);
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(result?.error || `push-notify HTTP ${response.status}`);
+            return result;
         }
 
         async function createSelfNotification(type, text, extra = {}) {
@@ -4690,8 +4712,15 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 renotify: true,
                 data: { roomId: n.roomId || null }
             };
-            if (navigator.serviceWorker?.controller) {
-                navigator.serviceWorker.ready.then(reg => reg.showNotification(title, opts)).catch(() => {});
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.ready
+                    .then(reg => reg.showNotification(title, opts))
+                    .catch(error => {
+                        console.warn('Service Worker bildirimi gösteremedi:', error);
+                        try { new Notification(title, opts); } catch (_) {}
+                    });
+            } else {
+                try { new Notification(title, opts); } catch (_) {}
             }
         }
 
@@ -8030,8 +8059,9 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
 
                 // MESAJ MENÜSÜ: Yanıtla/Kopyala (herkes), Düzenle/Sil (kendi mesajı),
                 // Sabitle ve moderasyon (yalnızca oda admini/yöneticisi). Moderasyon hem
-                // uzun basmayla hem de masaüstü mesaj menüsündeki 'Yönetim' seçeneğinden açılır.
-                let menuItems = `<button onclick="shareRoomMessage(${safeJsArg(m.id)})"><i class="fa-solid fa-share-nodes"></i> Paylaş</button><button onclick="copyChatMessage(${safeJsArg(m.id)})"><i class="fa-regular fa-copy"></i> Kopyala</button><button onclick="msgReply(${safeJsArg(m.id)})"><i class="fa-solid fa-reply"></i> Yanıtla</button>`
+                // uzun basmayla hem de mesaj menüsünden açılır.
+                const quickReplyMenu = `<div class="msg-menu-reaction-block"><div class="msg-menu-reaction-title">Emoji ile yanıtla</div><div class="msg-menu-reactions">${getQuickEmojis().map(e => `<button type="button" aria-label="${escapeHTML(e)} ile yanıtla" title="${escapeHTML(e)}" onclick="toggleMessageReaction(${safeJsArg(m.id)},${safeJsArg(e)})">${e}</button>`).join('')}</div></div>`;
+                let menuItems = quickReplyMenu + `<button onclick="shareRoomMessage(${safeJsArg(m.id)})"><i class="fa-solid fa-share-nodes"></i> Paylaş</button><button onclick="copyChatMessage(${safeJsArg(m.id)})"><i class="fa-regular fa-copy"></i> Kopyala</button><button onclick="msgReply(${safeJsArg(m.id)})"><i class="fa-solid fa-reply"></i> Yanıtla</button>`
                     + (me ? `<button onclick="msgEdit(${safeJsArg(m.id)})"><i class="fa-solid fa-pen"></i> Düzenle</button><button class="danger" onclick="msgDeleteOwn(${safeJsArg(m.id)})"><i class="fa-solid fa-trash"></i> Sil</button>` : '')
                     + (roomIsAdmin ? (r.pinnedMessageId === m.id
                         ? `<button onclick="unpinRoomMessage()"><i class="fa-solid fa-thumbtack"></i> Sabitlemeyi Kaldır</button>`
@@ -9447,7 +9477,7 @@ function openRoomThemePanel() {
                 const point = longPressStartPoint;
                 longPressStartPoint = null;
                 openLongPressMessageMenu(msgId, point);
-            }, 3000);
+            }, 2000);
         }
         function movePress(event) {
             if (!longPressTimer || !longPressStartPoint) return;
