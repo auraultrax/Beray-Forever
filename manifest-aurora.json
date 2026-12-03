@@ -1,6 +1,6 @@
 {
-  "name": "Timinay",
-  "short_name": "Timinay",
+  "name": "Taskey",
+  "short_name": "Taskey",
   "start_url": "./?source=pwa",
   "scope": "./",
   "display": "standalone",
