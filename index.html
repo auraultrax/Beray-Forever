@@ -3782,6 +3782,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                     renderLeaderboard();
                     if (typeof renderPlusProfileControls === 'function') renderPlusProfileControls();
                     if (typeof refreshPlusChatMode === 'function') refreshPlusChatMode();
+                    if (typeof schedulePlusExpiryRefresh === 'function') schedulePlusExpiryRefresh();
                     loadFeed();
                     // Takip ilişkisi değişince takipçilere özel hikâye şeridini de yenile.
                     if (typeof renderStatusBar === 'function') renderStatusBar();
