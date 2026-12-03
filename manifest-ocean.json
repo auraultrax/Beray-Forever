@@ -1,8 +1,8 @@
 {
-  "name": "VORA",
-  "short_name": "VORA",
+  "name": "CALLOUT",
+  "short_name": "CALLOUT",
   "id": "./",
-  "description": "VORA sosyal platformu — Supabase destekli sosyal deneyim",
+  "description": "CALLOUT sosyal platformu — Supabase destekli sosyal deneyim",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
