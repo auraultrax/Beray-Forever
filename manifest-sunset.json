@@ -1,8 +1,8 @@
 {
-  "name": "TASKEY",
-  "short_name": "TASKEY",
+  "name": "AMOGA X",
+  "short_name": "AMOGA X",
   "id": "./",
-  "description": "TASKEY sosyal platformu — Supabase destekli sosyal deneyim",
+  "description": "AMOGA X sosyal platformu — Supabase destekli sosyal deneyim",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
