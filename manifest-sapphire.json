@@ -1,6 +1,6 @@
 {
-  "name": "Forever",
-  "short_name": "Forever",
+  "name": "Timinay",
+  "short_name": "Timinay",
   "start_url": "./?source=pwa",
   "scope": "./",
   "display": "standalone",
