@@ -3961,6 +3961,8 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 }
             } catch (e) {
                 console.warn('Plus davet kampanyası kontrol edilemedi:', e);
+                const detail = String(e?.message || e?.code || 'Supabase yanıt vermedi.').slice(0, 150);
+                showToast('Davet kampanyası açılamadı: ' + detail, 'error');
             } finally {
                 plusReferralCampaignBusy = false;
             }
