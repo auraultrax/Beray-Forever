@@ -2206,6 +2206,8 @@ notify pgrst, 'reload schema';
 -- ============================================================================
 
 -- ============================================================================
+
+-- ============================================================================
 -- LIBERTAG PLUS SÜRELERİ, ARKADAŞ DAVETİ, ÇIKARTMA KORUMASI VE HESAP SİLME LOGU
 -- Mevcut kurulum: Supabase SQL Editor üzerinden bir kez çalıştırın.
 -- Yeni kurulum: Aynı içerik SUPABASE_TUM_KURULUM.sql dosyasına da eklenmiştir.
@@ -2335,8 +2337,8 @@ for each row execute function public.aurax_protect_user_entitlements();
 create or replace function public.aurax_admin_set_plus_member(
   p_username text,
   p_enabled boolean,
-  p_duration_value integer default 7,
-  p_duration_unit text default 'days'
+  p_duration_value integer,
+  p_duration_unit text
 )
 returns jsonb
 language plpgsql
@@ -2418,12 +2420,14 @@ grant execute on function public.aurax_admin_set_plus_member(text, boolean, inte
 -- Eski istemci sürümleri için 2 parametreli imza da sınırlı 7 günlük varsayılanı kullanır.
 create or replace function public.aurax_admin_set_plus_member(p_username text, p_enabled boolean)
 returns jsonb
-language sql
+language plpgsql
 security definer
 set search_path = ''
-as $
-  select public.aurax_admin_set_plus_member(p_username, p_enabled, 7, 'days');
-$;
+as $wrapper$
+begin
+  return public.aurax_admin_set_plus_member(p_username, p_enabled, 7, 'days');
+end;
+$wrapper$;
 revoke all on function public.aurax_admin_set_plus_member(text, boolean) from public, anon;
 grant execute on function public.aurax_admin_set_plus_member(text, boolean) to authenticated, service_role;
 
