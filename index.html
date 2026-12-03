@@ -489,6 +489,8 @@
         .msg-menu button { display: block; width: 100%; text-align: left; background: transparent; border: none; color: var(--text-main); padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 0.9rem; }
         .msg-menu button:hover { background: var(--bg-surface-hover); }
         .msg-menu button.danger { color: var(--danger); }
+        .msg-menu.msg-longpress-menu { position:fixed !important; z-index:120100 !important; min-width:190px; max-width:calc(100vw - 16px); max-height:min(65dvh,520px); overflow-y:auto; overscroll-behavior:contain; }
+        .msg-menu.msg-longpress-menu.show { display:block; }
 
         .emoji-quick-picker { display: none; position: absolute; top: 22px; z-index: 40; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 99px; padding: 6px 10px; gap: 6px; box-shadow: 0 12px 30px rgba(0,0,0,.45); }
         .me .emoji-quick-picker { right: 0; }
@@ -8012,7 +8014,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 const vid = isSafeMediaUrl(m.video) ? `<video src="${escapeHTML(m.video)}" class="chat-img" controls playsinline preload="metadata"></video>` : '';
                 const admin = m.author === r.admin ? `<i class="fa-solid fa-crown msg-admin-badge"></i>` : '';
                 const verified = userBadges(m.author);
-                const evts = `onmousedown="startPress(${safeJsArg(m.id)})" onmouseup="endPress()" onmouseleave="endPress()" ontouchstart="startPress(${safeJsArg(m.id)})" ontouchend="endPress()" onpointerdown="messageSwipeStart(event,${safeJsArg(m.id)})" onpointerup="messageSwipeEnd(event,${safeJsArg(m.id)})"`;
+                const evts = `onpointerdown="startPress(${safeJsArg(m.id)},event)" onpointermove="movePress(event)" onpointerup="endPress()" onpointerleave="endPress()" onpointercancel="endPress()"`;
 
                 // YANITLANAN MESAJ ALINTISI
                 const quote = m.replyTo ? `<div class="msg-quote"><strong>@${escapeHTML(m.replyTo.author)}</strong>${escapeHTML(m.replyTo.text || '')}</div>` : '';
@@ -8027,7 +8029,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                     + (roomIsAdmin ? (r.pinnedMessageId === m.id
                         ? `<button onclick="unpinRoomMessage()"><i class="fa-solid fa-thumbtack"></i> Sabitlemeyi Kaldır</button>`
                         : `<button onclick="pinRoomMessage(${safeJsArg(m.id)})"><i class="fa-solid fa-thumbtack"></i> Sabitle</button>`) : '')
-                    + (roomIsAdmin && !me && m.author !== ADMIN_USER ? `<button class="danger" onclick="openActionMenu(${safeJsArg(m.id)}); document.querySelectorAll('.msg-menu.show').forEach(el => el.classList.remove('show'));"><i class="fa-solid fa-shield-halved"></i> Yönetim: Sustur / Sil / At / Şikayet</button>` : '');
+                    + (roomIsAdmin && !me && m.author !== ADMIN_USER ? `<button class="danger" onclick="openActionMenu(${safeJsArg(m.id)}); document.querySelectorAll('.msg-menu.show').forEach(el => el.classList.remove('show'));"><i class="fa-solid fa-shield-halved"></i> Yönetim Menüsü</button>` : '');
 
                 if (m.sticker && !me && !isOfficialForeverSticker(m.img)) menuItems += `<button onclick="saveStickerFromMessage(${safeJsArg(m.id)})"><i class="fa-regular fa-bookmark"></i> Çıkartmaya ekle</button>`;
 
@@ -9377,24 +9379,87 @@ function openRoomThemePanel() {
             redrawCanvasFromData();
         }
 
-        /* --- IOS ACTION SHEET (UZUN BASMA KOŞULLARI) --- */
-        function messageSwipeStart(event,id){const el=document.getElementById('chatMsg_'+id);if(!el)return;el.dataset.swipeX=String(event.clientX);el.dataset.swipeY=String(event.clientY);}
-function messageSwipeEnd(event,id){const el=document.getElementById('chatMsg_'+id);if(!el)return;const dx=event.clientX-Number(el.dataset.swipeX||event.clientX);const dy=event.clientY-Number(el.dataset.swipeY||event.clientY);if(dx < -55 && Math.abs(dx)>Math.abs(dy)*1.25){document.querySelectorAll('.chat-msg.swipe-menu-open').forEach(x=>x.classList.remove('swipe-menu-open'));el.classList.add('swipe-menu-open');const menu=el.querySelector('.msg-menu');if(menu)menu.classList.add('show');}}
-document.addEventListener('click',function(e){if(!e.target.closest('.chat-msg'))document.querySelectorAll('.chat-msg.swipe-menu-open').forEach(x=>x.classList.remove('swipe-menu-open'));});
-function startPress(msgId) {
-            const r = activeRoomData;
-            if (!isRoomAdmin(r)) return;
-            
-            longPressTimer = setTimeout(() => {
-                openActionMenu(msgId);
-            }, 450);
+        /* --- 3 SANİYELİK MESAJ MENÜSÜ --- */
+        let longPressStartPoint = null;
+        function closeLongPressMessageMenus() {
+            document.querySelectorAll('.msg-menu.msg-longpress-menu').forEach(menu => {
+                menu.classList.remove('show', 'msg-longpress-menu');
+                menu.style.position = '';
+                menu.style.left = '';
+                menu.style.top = '';
+                menu.style.right = '';
+                menu.style.bottom = '';
+            });
         }
-        function endPress() { clearTimeout(longPressTimer); }
+        function openLongPressMessageMenu(msgId, point = null) {
+            const msg = (activeRoomData?.messages || []).find(item => item && item.id === msgId);
+            if (!msg) return;
+            const menu = document.getElementById(`msgMenu_${msgId}`);
+            const bubble = document.querySelector(`#chatMsg_${msgId} .msg-bubble`);
+            if (!menu || !bubble) return;
+            closeLongPressMessageMenus();
+            document.querySelectorAll('.emoji-quick-picker.show').forEach(item => item.classList.remove('show'));
+            menu.classList.add('msg-longpress-menu', 'show');
+            menu.style.position = 'fixed';
+            menu.style.left = '8px';
+            menu.style.top = '8px';
+            menu.style.right = 'auto';
+            menu.style.bottom = 'auto';
+            const bounds = menu.getBoundingClientRect();
+            const bubbleBounds = bubble.getBoundingClientRect();
+            const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
+            const viewportHeight = window.visualViewport?.height || window.innerHeight;
+            const anchorX = Number.isFinite(Number(point?.x)) ? Number(point.x) : bubbleBounds.left + 16;
+            const anchorY = Number.isFinite(Number(point?.y)) ? Number(point.y) : bubbleBounds.top + 16;
+            const left = Math.max(8, Math.min(anchorX, viewportWidth - bounds.width - 8));
+            let top = anchorY + 12;
+            if (top + bounds.height > viewportHeight - 8) top = anchorY - bounds.height - 12;
+            top = Math.max(8, Math.min(top, viewportHeight - bounds.height - 8));
+            menu.style.left = `${left}px`;
+            menu.style.top = `${top}px`;
+            if (menu.dataset.longPressClickBound !== '1') {
+                menu.addEventListener('click', () => closeLongPressMessageMenus());
+                menu.dataset.longPressClickBound = '1';
+            }
+        }
+        if (!window.__libertagLongPressMenuListener) {
+            window.__libertagLongPressMenuListener = true;
+            document.addEventListener('pointerdown', event => {
+                if (!event.target.closest('.msg-menu.msg-longpress-menu')) closeLongPressMessageMenus();
+            }, true);
+        }
+        function startPress(msgId, event) {
+            endPress();
+            const bubble = document.querySelector(`#chatMsg_${msgId} .msg-bubble`);
+            const rect = bubble?.getBoundingClientRect();
+            const x = Number.isFinite(Number(event?.clientX)) ? Number(event.clientX) : (rect?.left || 8);
+            const y = Number.isFinite(Number(event?.clientY)) ? Number(event.clientY) : (rect?.top || 8);
+            longPressStartPoint = { x, y };
+            longPressTimer = setTimeout(() => {
+                longPressTimer = null;
+                const point = longPressStartPoint;
+                longPressStartPoint = null;
+                openLongPressMessageMenu(msgId, point);
+            }, 3000);
+        }
+        function movePress(event) {
+            if (!longPressTimer || !longPressStartPoint) return;
+            const dx = Number(event?.clientX) - longPressStartPoint.x;
+            const dy = Number(event?.clientY) - longPressStartPoint.y;
+            if (Math.abs(dx) > 14 || Math.abs(dy) > 14) endPress();
+        }
+        function endPress() {
+            if (longPressTimer) clearTimeout(longPressTimer);
+            longPressTimer = null;
+            longPressStartPoint = null;
+        }
 
         function openActionMenu(msgId) {
             const r = activeRoomData;
-            const msg = r.messages.find(x => x.id === msgId);
+            if (!r || !isRoomAdmin(r)) return showToast('Yönetim menüsü yalnızca oda yöneticilerine açıktır.', 'error');
+            const msg = (r.messages || []).find(x => x.id === msgId);
             if (!msg || msg.author === currentUser) return;
+            closeLongPressMessageMenus();
             
             if (msg.author === ADMIN_USER && !isAdminSession()) {
                 showToast("Sistem Yöneticisine işlem uygulanamaz!", "error");
@@ -9404,7 +9469,7 @@ function startPress(msgId) {
             targetActionMsg = msg;
             document.getElementById('actionTargetUser').innerText = "@" + msg.author;
             
-            const isMuted = r.muted.includes(msg.author);
+            const isMuted = (r.muted || []).includes(msg.author);
             document.getElementById('btnToggleMute').innerText = isMuted ? "Susturmayı Kaldır" : "Engelle (Sustur)";
             
             document.getElementById('actionSheetOverlay').classList.add('show');
