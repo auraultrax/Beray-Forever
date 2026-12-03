@@ -1159,6 +1159,11 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
     .comment-input-row .input-box { flex:1; min-width:0; }
 }
         .aurax-announcement-overlay { position:fixed; inset:0; z-index:120000; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(3,2,10,.82); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); }
+        .aurax-announcement-overlay { width:100vw; width:100dvw; height:100vh; height:100dvh; overflow-y:auto; overflow-x:hidden; box-sizing:border-box; padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left)); }
+        .aurax-announcement-card { width:min(620px,100%); max-width:100%; max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; box-sizing:border-box; }
+        .aurax-announcement-card img,.aurax-announcement-card video { max-width:100%; }
+        .aurax-announcement-card,.aurax-announcement-card * { overflow-wrap:anywhere; }
+        .aurax-announcement-gallery { max-width:100%; min-width:0; }
         .aurax-announcement-card { width:min(94vw, 620px); max-height:90vh; overflow:auto; background:linear-gradient(180deg,#17171d,#0d0d12); color:#fff; border:1px solid rgba(248,113,113,.42); border-radius:24px; padding:22px; box-shadow:0 24px 80px rgba(0,0,0,.55); }
         .aurax-announcement-icon { width:56px; height:56px; margin:0 auto 10px; border-radius:18px; display:flex; align-items:center; justify-content:center; background:rgba(220,38,38,.16); color:#f87171; border:1px solid rgba(248,113,113,.35); font-size:1.25rem; }
         .aurax-announcement-card h2 { margin:0 0 10px; text-align:center; font-size:1.25rem; }
@@ -4030,7 +4035,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             }
             // Duyuru, yalnızca kullanıcı "Gördüm" dediğinde tamamlandı olarak işaretlenir.
             if (isAnnouncementSeen(item.id)) { activeAnnouncementDisplayId = null; overlay.style.display = 'none'; return; }
-            if (hasVisitedRoom() && !activeRoom) { overlay.style.display = 'none'; return; }
+            // Aktif duyuru kullanıcı tarafından kapatılana kadar gösterilmeye devam eder.
             activeAnnouncementDisplayId = String(item.id);
             title.innerText = item.title || 'Duyuru';
             body.className = 'aurax-announcement-text';
