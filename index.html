@@ -5289,13 +5289,14 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             document.getElementById('sidebarUsername').innerHTML = `${escapeHTML(visibleName)} ${userBadge}`;
             document.getElementById('sidebarUsernameTag').innerText = currentUser === ADMIN_USER ? '' : `@${currentUser}`;
             
+            const leaderboardNav = document.getElementById('navLeaderboard');
+            if (leaderboardNav) leaderboardNav.style.display = isAdminSession() ? 'none' : '';
             if (currentUser === ADMIN_USER) {
                 document.getElementById('sidebarRole').innerHTML = `<span style="color:var(--danger); font-weight:bold;">Sistem Yöneticisi</span>`;
                 document.getElementById('navAdmin').style.display = 'flex';
                 document.getElementById('mobileNavAdmin').style.display = 'flex';
                 document.getElementById('adminAdComposerControls')?.classList.add('show');
-                // LİDERLİĞİ BİTİR BUTONU SADECE ADMIN EKRANINDA RENDER EDİLİR
-                document.getElementById('adminLeaderboardControls').innerHTML = `<button class="btn btn-danger" onclick="simulateMonthEnd()"><i class="fa-solid fa-power-off"></i> Liderliği Sıfırla / Ayı Bitir</button>`;
+                document.getElementById('adminLeaderboardControls').innerHTML = '';
             } else {
                 document.getElementById('sidebarRole').innerText = db.users[currentUser]?.region ? `Üye · ${db.users[currentUser].region}` : 'Üye';
                 document.getElementById('adminLeaderboardControls').innerHTML = ''; // Normal kullanıcı göremez
