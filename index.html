@@ -1375,6 +1375,18 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
         .forever-plus-members-list { display:flex; gap:7px; flex-wrap:wrap; }
         .forever-plus-member-chip { border:1px solid var(--border); background:var(--bg-surface); border-radius:999px; padding:6px 10px; font-size:.78rem; }
         .forever-plus-empty { color:var(--text-muted); font-size:.8rem; }
+        .plus-referral-campaign-overlay { position:fixed; inset:0; z-index:100010; display:none; align-items:center; justify-content:center; padding:18px; background:rgba(0,0,0,.76); backdrop-filter:blur(8px); }
+        .plus-referral-campaign-card { position:relative; width:min(100%,420px); padding:26px 20px 20px; border:1px solid rgba(167,139,250,.5); border-radius:22px; background:linear-gradient(155deg,#171329,#111827 75%); box-shadow:0 24px 80px rgba(0,0,0,.55); text-align:center; }
+        .plus-referral-close { position:absolute; right:12px; top:12px; width:36px; height:36px; border:0; border-radius:50%; background:rgba(255,255,255,.08); color:#fff; font-size:1.15rem; cursor:pointer; }
+        .plus-referral-campaign-icon { width:58px; height:58px; margin:2px auto 12px; display:grid; place-items:center; border-radius:18px; color:#ddd6fe; background:rgba(139,92,246,.18); font-size:1.65rem; }
+        .plus-referral-campaign-card h2 { font-size:1.35rem; margin:0 28px 8px; }
+        .plus-referral-campaign-card p { margin:0 auto 18px; max-width:330px; color:var(--text-muted); font-size:.9rem; line-height:1.5; }
+        .plus-referral-code-box { margin:0 0 14px; padding:12px; border:1px dashed rgba(196,181,253,.55); border-radius:14px; background:rgba(124,58,237,.1); text-align:left; }
+        .plus-referral-code-box > span,.plus-referral-code-box small { display:block; color:var(--text-muted); font-size:.75rem; }
+        .plus-referral-code-row { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:5px 0 7px; }
+        .plus-referral-code-row strong { letter-spacing:.18em; font-size:1.55rem; color:#fff; font-variant-numeric:tabular-nums; }
+        .plus-referral-join { width:100%; }
+        .plus-referral-later { display:block; width:100%; border:0; background:transparent; color:var(--text-muted); padding:12px 8px 0; cursor:pointer; font-size:.83rem; }
         .forever-plus-profile-card { margin:0 0 4px; display:grid; grid-template-columns:1fr auto; }
         .forever-plus-profile-copy { min-width:150px; }
         .forever-plus-apply-btn { text-decoration:none; white-space:nowrap; width:auto; padding:9px 12px; background:linear-gradient(110deg,#7c3aed,#0ea5e9); color:#fff; }
@@ -1487,6 +1499,7 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
             </select>
             <input type="text" id="authUsername" class="input-box" placeholder="Kullanıcı Adı" autocomplete="off">
             <input type="password" id="authPassword" class="input-box" placeholder="Şifre">
+            <input type="text" id="authReferralCode" class="input-box" placeholder="Davet Kodu Girin (Opsiyonel)" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" autocomplete="off" style="display:none;">
             <button class="btn google-btn" id="googleBtn" onclick="googleRegister()" style="display:none;"><i class="fa-brands fa-google"></i> Google ile Kayıt Ol</button>
             <button class="btn apple-btn" id="appleBtn" onclick="appleRegister()" style="display:none;"><i class="fa-brands fa-apple"></i> Apple ile Kayıt Ol</button>
             <div id="kvkkInfoText" style="display:none; text-align:left; font-size:0.8rem; line-height:1.55; color:var(--text-muted); background:rgba(139,92,246,0.08); border:1px solid var(--border); border-radius:12px; padding:12px 14px; margin-bottom:15px;"></div>
@@ -1514,6 +1527,26 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
             <div id="announcementModalMedia"></div>
             <div id="announcementModalLink"></div>
             <button id="announcementModalClose" type="button" class="btn btn-danger" onclick="closeMandatoryAnnouncement()"><i class="fa-solid fa-check"></i> Gördüm, Devam Et</button>
+        </div>
+    </div>
+
+    <!-- ARKADAŞ DAVETİ / PLUS KAMPANYASI -->
+    <div id="plusReferralCampaignOverlay" class="plus-referral-campaign-overlay" role="dialog" aria-modal="true" aria-labelledby="plusReferralCampaignTitle" style="display:none;">
+        <div class="plus-referral-campaign-card">
+            <button type="button" class="plus-referral-close" aria-label="Kampanyayı kapat" onclick="closePlusReferralCampaign()"><i class="fa-solid fa-xmark"></i></button>
+            <div class="plus-referral-campaign-icon"><i class="fa-solid fa-gift"></i></div>
+            <h2 id="plusReferralCampaignTitle">Arkadaşını Davet Et</h2>
+            <p id="plusReferralCampaignText">Arkadaşını davet et, kayıt sırasında davet kodunu kullansın; sen de 1 hafta boyunca LIBERTAG Plus üyesi ol.</p>
+            <div id="plusReferralCodeBox" class="plus-referral-code-box" style="display:none;">
+                <span>Davet kodun</span>
+                <div class="plus-referral-code-row">
+                    <strong id="plusReferralCodeValue">000000</strong>
+                    <button type="button" class="btn" onclick="copyPlusReferralCode()"><i class="fa-regular fa-copy"></i> Kopyala</button>
+                </div>
+                <small id="plusReferralCodeHint">Arkadaşın kayıt olurken bu 6 haneli kodu girmeli.</small>
+            </div>
+            <button type="button" id="plusReferralJoinBtn" class="btn plus-referral-join" onclick="joinPlusReferralCampaign()">Kampanyaya Katıl</button>
+            <button type="button" class="plus-referral-later" onclick="closePlusReferralCampaign()">Şimdi değil</button>
         </div>
     </div>
 
@@ -1765,6 +1798,13 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
                     <div class="forever-plus-admin-card">
                         <div class="forever-plus-admin-heading"><div><strong><i class="fa-solid fa-gem"></i> LIBERTAG Plus Üyelik Yönetimi</strong><small>Kullanıcı adını girerek üyeliği ver veya kaldır.</small></div><span class="forever-plus-pill">PLUS</span></div>
                         <input id="adminPlusUsername" class="input-box" type="text" maxlength="40" autocomplete="off" placeholder="Üye kullanıcı adı">
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                            <select id="adminPlusDurationUnit" class="input-box" style="margin-bottom:0;" aria-label="Plus süre birimi" onchange="updateAdminPlusDurationInput()">
+                                <option value="days">Gün</option><option value="months">Ay</option>
+                            </select>
+                            <input id="adminPlusDurationValue" class="input-box" type="number" min="1" max="30" step="1" value="7" style="margin-bottom:0;" aria-label="Plus süresi">
+                        </div>
+                        <div class="forever-plus-feedback">Gün: 1–30 · Ay: 1–12</div>
                         <div class="forever-plus-admin-actions">
                             <button type="button" class="btn" onclick="setPlusMembership(true)"><i class="fa-solid fa-gem"></i> Plus Üyesi Yap</button>
                             <button type="button" class="btn btn-outline" onclick="setPlusMembership(false)"><i class="fa-solid fa-xmark"></i> Plus Üyeliğini Kaldır</button>
@@ -1957,7 +1997,10 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
             <div id="profileModalBody">
                 <section class="forever-plus-profile-card" aria-label="LIBERTAG Plus">
                     <div class="forever-plus-profile-copy"><div class="forever-plus-profile-title"><i class="fa-solid fa-gem"></i> LIBERTAG Plus</div><div id="profilePlusStatus" class="forever-plus-profile-sub">Özel özellikleri keşfet.</div></div>
-                    <a id="profilePlusApply" class="btn forever-plus-apply-btn" href="https://sites.google.com/view/forever-super-plus/ana-sayfa" target="_blank" rel="noopener noreferrer">Plus Üyesi Ol <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                    <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;">
+                        <a id="profilePlusApply" class="btn forever-plus-apply-btn" href="https://sites.google.com/view/forever-super-plus/ana-sayfa" target="_blank" rel="noopener noreferrer">Plus Üyesi Ol <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                        <button type="button" class="btn btn-outline" style="width:auto;padding:9px 12px;" onclick="openMyReferralCode()"><i class="fa-solid fa-user-plus"></i> Arkadaşını Davet Et</button>
+                    </div>
                     <div id="foreverAppIconPicker" class="forever-app-icon-picker" style="display:none;"><div class="forever-app-icon-label">Uygulama simgeni seç</div><div id="foreverAppIconChoices" class="forever-app-icon-choices"></div></div>
                 </section>
                 <div>
@@ -2561,6 +2604,7 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
             setRegisterVisible('authBirthdate', isStep(2));
             setRegisterVisible('regionField', isStep(2));
             // 4. adım: Google/Apple, açık rıza, Kayıt Ol
+            setRegisterVisible('authReferralCode', isStep(4));
             setRegisterVisible('googleBtn', isStep(4) && !pendingGoogleUser);
             setRegisterVisible('appleBtn', APPLE_AUTH_ENABLED && isStep(4) && !pendingGoogleUser);
             const kvkkEl = document.getElementById('kvkkInfoText');
@@ -2641,7 +2685,7 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
         function authPrefersReducedMotion() {
             return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
         }
-        const AUTH_STEP_ELEMENT_IDS = ['registerStepHint', 'googleStatus', 'authFirstName', 'authLastName', 'authBirthdate', 'regionField', 'authUsername', 'authPassword', 'googleBtn', 'appleBtn', 'kvkkInfoText', 'kvkkCheckWrap'];
+        const AUTH_STEP_ELEMENT_IDS = ['registerStepHint', 'googleStatus', 'authFirstName', 'authLastName', 'authBirthdate', 'regionField', 'authUsername', 'authPassword', 'authReferralCode', 'googleBtn', 'appleBtn', 'kvkkInfoText', 'kvkkCheckWrap'];
         function visibleAuthStepElements() {
             return AUTH_STEP_ELEMENT_IDS.map(id => document.getElementById(id)).filter(el => el && getComputedStyle(el).display !== 'none');
         }
@@ -2718,7 +2762,8 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
                     lastName: document.getElementById('authLastName').value.trim(),
                     username: document.getElementById('authUsername').value.trim(),
                     birthdate: document.getElementById('authBirthdate').value,
-                    region: document.getElementById('regionField').value
+                    region: document.getElementById('regionField').value,
+                    referralCode: document.getElementById('authReferralCode')?.value || ''
                 }));
             } catch (e) {}
         }
@@ -2732,6 +2777,7 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
                 fill('authLastName', d.lastName);
                 fill('authUsername', d.username);
                 fill('authBirthdate', d.birthdate);
+                fill('authReferralCode', d.referralCode);
                 const region = document.getElementById('regionField');
                 if (region && d.region && !region.value) region.value = d.region;
                 registerStep = !(d.firstName && d.lastName) ? 1 : (!(d.birthdate && d.region) ? 2 : (!d.username ? 3 : 4));
@@ -3840,6 +3886,102 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
         function isAnnouncementSeen(id) { try { return localStorage.getItem(announcementSeenKey(id)) === '1'; } catch (_) { return false; } }
         function markAnnouncementSeen(id) { try { localStorage.setItem(announcementSeenKey(id), '1'); } catch (_) {} }
 
+        let plusReferralCampaignBusy = false;
+        async function createPlusReferralCode() {
+            const { data, error } = await supabaseClient.rpc('aurax_create_plus_referral_code');
+            if (error) throw error;
+            if (!data?.ok || !/^\d{6}$/.test(String(data.code || ''))) throw new Error('Davet kodu oluşturulamadı.');
+            return String(data.code);
+        }
+        function showPlusReferralCode(code) {
+            const box = document.getElementById('plusReferralCodeBox');
+            const value = document.getElementById('plusReferralCodeValue');
+            const join = document.getElementById('plusReferralJoinBtn');
+            if (value) value.textContent = code;
+            if (box) box.style.display = 'block';
+            if (join) join.style.display = 'none';
+            const text = document.getElementById('plusReferralCampaignText');
+            if (text) text.textContent = 'Bu 6 haneli kodu arkadaşına gönder. Arkadaşın kayıt olurken kodunu girerse sen 7 günlük LIBERTAG Plus kazanırsın.';
+        }
+        function closePlusReferralCampaign() {
+            const overlay = document.getElementById('plusReferralCampaignOverlay');
+            if (overlay) overlay.style.display = 'none';
+        }
+        async function showPlusReferralCampaignOnce() {
+            if (!currentUser || currentUser === ADMIN_USER || plusReferralCampaignBusy) return;
+            const announcement = document.getElementById('announcementModalOverlay');
+            const referral = document.getElementById('plusReferralCampaignOverlay');
+            if (!referral || (announcement && getComputedStyle(announcement).display !== 'none')) return;
+            plusReferralCampaignBusy = true;
+            try {
+                const { data, error } = await supabaseClient.rpc('aurax_claim_plus_referral_campaign_popup');
+                if (error) throw error;
+                if (data === true) {
+                    const box = document.getElementById('plusReferralCodeBox');
+                    const join = document.getElementById('plusReferralJoinBtn');
+                    if (box) box.style.display = 'none';
+                    if (join) join.style.display = '';
+                    const title = document.getElementById('plusReferralCampaignTitle');
+                    const text = document.getElementById('plusReferralCampaignText');
+                    if (title) title.textContent = 'Arkadaşını Davet Et';
+                    if (text) text.textContent = 'Arkadaşını davet et, kayıt sırasında davet kodunu kullansın; sen de 1 hafta boyunca LIBERTAG Plus üyesi ol.';
+                    referral.style.display = 'flex';
+                }
+            } catch (e) {
+                console.warn('Plus davet kampanyası kontrol edilemedi:', e);
+            } finally {
+                plusReferralCampaignBusy = false;
+            }
+        }
+        async function joinPlusReferralCampaign() {
+            const button = document.getElementById('plusReferralJoinBtn');
+            if (button) { button.disabled = true; button.textContent = 'Kod oluşturuluyor…'; }
+            try {
+                const code = await createPlusReferralCode();
+                showPlusReferralCode(code);
+                showToast('Davet kampanyasına katıldın. Kodunu arkadaşlarınla paylaşabilirsin.', 'success');
+            } catch (e) {
+                console.error('Davet kodu oluşturulamadı:', e);
+                showToast('Davet kodu oluşturulamadı: ' + (e.message || e.code || 'Supabase hatası'), 'error');
+            } finally {
+                if (button) { button.disabled = false; button.textContent = 'Kampanyaya Katıl'; }
+            }
+        }
+        async function openMyReferralCode() {
+            const overlay = document.getElementById('plusReferralCampaignOverlay');
+            if (!overlay || !currentUser || currentUser === ADMIN_USER) return;
+            const box = document.getElementById('plusReferralCodeBox');
+            const join = document.getElementById('plusReferralJoinBtn');
+            if (box) box.style.display = 'none';
+            if (join) join.style.display = '';
+            const title = document.getElementById('plusReferralCampaignTitle');
+            const text = document.getElementById('plusReferralCampaignText');
+            if (title) title.textContent = 'Arkadaşını Davet Et';
+            if (text) text.textContent = 'Arkadaşın kayıt sırasında kodunu girerse sen 7 gün LIBERTAG Plus kazanırsın.';
+            overlay.style.display = 'flex';
+            await joinPlusReferralCampaign();
+        }
+        async function copyPlusReferralCode() {
+            const code = String(document.getElementById('plusReferralCodeValue')?.textContent || '').trim();
+            if (!/^\d{6}$/.test(code)) return showToast('Kopyalanacak davet kodu bulunamadı.', 'error');
+            try {
+                if (navigator.clipboard?.writeText) {
+                    await navigator.clipboard.writeText(code);
+                } else {
+                    const temp = document.createElement('textarea');
+                    temp.value = code; temp.setAttribute('readonly', '');
+                    temp.style.position = 'fixed'; temp.style.opacity = '0';
+                    document.body.appendChild(temp); temp.select();
+                    const copied = document.execCommand('copy');
+                    temp.remove();
+                    if (!copied) throw new Error('Kopyalama desteklenmiyor.');
+                }
+                showToast('Davet kodu kopyalandı.', 'success');
+            } catch (e) {
+                showToast('Kod kopyalanamadı. Kodu seçip elle kopyalayabilirsin.', 'error');
+            }
+        }
+
         function renderMandatoryAnnouncement(item) {
             const overlay = document.getElementById('announcementModalOverlay');
             const body = document.getElementById('announcementModalBody');
@@ -3892,6 +4034,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
         function closeMandatoryAnnouncement() {
             const overlay = document.getElementById('announcementModalOverlay');
             if (overlay) overlay.style.display = 'none';
+            setTimeout(showPlusReferralCampaignOnce, 220);
         }
 
         async function showMandatoryAnnouncement() {
@@ -4657,7 +4800,11 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
         ];
         function isPlusMember(username = currentUser) {
             if (!username || username === ADMIN_USER) return false;
-            return db.users?.[username]?.plusMember === true;
+            const user = db.users?.[username] || {};
+            if (user.plusMember !== true) return false;
+            if (user.plusUntil === undefined || user.plusUntil === null || user.plusUntil === '') return true;
+            const expiresAt = Number(user.plusUntil);
+            return Number.isFinite(expiresAt) && expiresAt > Date.now();
         }
         function applyForeverAppIcon(preset = 'violet') {
             const chosen = FOREVER_APP_ICONS.find(x => x.id === preset) || FOREVER_APP_ICONS[0];
@@ -4727,7 +4874,9 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             const picker = document.getElementById('foreverAppIconPicker');
             const choices = document.getElementById('foreverAppIconChoices');
             const applyButton = document.getElementById('profilePlusApply');
-            if (status) status.textContent = member ? 'Plus üyeliğin etkin. 16 hazır simgeden birini seç; görsel yüklemen gerekmez.' : 'Özel özellikler ve üyelik başvurusu.';
+            const ownPlusUntil = Number(db.users?.[currentUser]?.plusUntil || 0);
+            const ownExpiryText = ownPlusUntil > 0 ? ' · Bitiş: ' + new Date(ownPlusUntil).toLocaleString('tr-TR') : '';
+            if (status) status.textContent = member ? 'Plus üyeliğin etkin. 16 hazır simgeden birini seç; görsel yüklemen gerekmez.' + ownExpiryText : 'Özel özellikler ve üyelik başvurusu.';
             if (applyButton) applyButton.style.display = member ? 'none' : '';
             if (picker) picker.style.display = member ? '' : 'none';
             const selected = db.users?.[currentUser]?.appIconPreset || 'violet';
@@ -4741,19 +4890,28 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             const input = document.getElementById('adminPlusUsername');
             const feedback = document.getElementById('adminPlusFeedback');
             const username = String(input?.value || '').trim();
+            const durationUnit = document.getElementById('adminPlusDurationUnit')?.value || 'days';
+            const durationInput = document.getElementById('adminPlusDurationValue');
+            const durationValue = Number(durationInput?.value || 7);
             if (!username) return showToast('Bir kullanıcı adı gir.', 'error');
             if (username.toLowerCase() === ADMIN_USER.toLowerCase()) return showToast('Yönetici hesabına Plus üyeliği atanamaz.', 'error');
+            if (enabled && (!Number.isInteger(durationValue) || (durationUnit === 'days' && (durationValue < 1 || durationValue > 30)) || (durationUnit === 'months' && (durationValue < 1 || durationValue > 12)))) return showToast('Süre 1–30 gün veya 1–12 ay olmalıdır.', 'error');
             try {
                 if (feedback) feedback.textContent = 'İşlem yapılıyor…';
                 await backendReady;
-                const { data, error } = await supabaseClient.rpc('aurax_admin_set_plus_member', { p_username: username, p_enabled: !!enabled });
+                const { data, error } = await supabaseClient.rpc('aurax_admin_set_plus_member', {
+                    p_username: username, p_enabled: !!enabled,
+                    p_duration_value: enabled ? durationValue : 7,
+                    p_duration_unit: enabled ? durationUnit : 'days'
+                });
                 if (error) throw error;
                 if (!data || data.ok !== true) throw new Error('Sunucu üyelik işlemini onaylamadı.');
                 const { data: row, error: readError } = await supabaseClient.from('users').select('id,data').eq('id', data.userId || data.username || username).maybeSingle();
                 if (readError) throw readError;
                 if (row?.data) db.users[row.id] = row.data;
-                if (feedback) feedback.textContent = enabled ? `@${data.username || username} Plus üyesi yapıldı.` : `@${data.username || username} Plus üyeliği kaldırıldı.`;
-                showToast(enabled ? 'LIBERTAG Plus üyeliği verildi.' : 'LIBERTAG Plus üyeliği kaldırıldı.', 'success');
+                const expiryLabel = enabled && Number(data.plusUntil) > 0 ? ' · Bitiş: ' + new Date(Number(data.plusUntil)).toLocaleString('tr-TR') : '';
+                if (feedback) feedback.textContent = enabled ? `@${data.username || username} Plus üyesi yapıldı${expiryLabel}.` : `@${data.username || username} Plus üyeliği kaldırıldı.`;
+                showToast(enabled ? 'LIBERTAG Plus üyeliği verildi.' + expiryLabel : 'LIBERTAG Plus üyeliği kaldırıldı.', 'success');
                 renderAdminPlusMembers();
                 if (currentUser === (data.username || username)) renderPlusProfileControls();
                 if (document.getElementById('profileModalOverlay')?.classList.contains('show')) renderProfileActivity(profileActivityTab);
@@ -4763,11 +4921,23 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 showToast('Plus üyelik işlemi başarısız: ' + (e.message || 'Bilinmeyen hata'), 'error');
             }
         }
+        function updateAdminPlusDurationInput() {
+            const unit = document.getElementById('adminPlusDurationUnit')?.value || 'days';
+            const input = document.getElementById('adminPlusDurationValue');
+            if (!input) return;
+            input.max = unit === 'months' ? '12' : '30';
+            if (Number(input.value) > Number(input.max)) input.value = input.max;
+            if (Number(input.value) < 1) input.value = '1';
+        }
         function renderAdminPlusMembers() {
             const list = document.getElementById('adminPlusMembersList');
             if (!list || !isAdminSession()) return;
-            const members = Object.entries(db.users || {}).filter(([name, user]) => name !== ADMIN_USER && user?.plusMember === true).sort(([a],[b]) => a.localeCompare(b, 'tr'));
-            list.innerHTML = members.length ? members.map(([name]) => `<span class="forever-plus-member-chip"><i class="fa-solid fa-gem" style="color:#7dd3fc"></i> @${escapeHTML(name)}</span>`).join('') : '<span class="forever-plus-empty">Henüz Plus üyesi bulunmuyor.</span>';
+            const members = Object.entries(db.users || {}).filter(([name]) => name !== ADMIN_USER && isPlusMember(name)).sort(([a],[b]) => a.localeCompare(b, 'tr'));
+            list.innerHTML = members.length ? members.map(([name, user]) => {
+                const until = Number(user?.plusUntil || 0);
+                const expiry = until > 0 ? `<small style="display:block;color:var(--text-muted);font-size:.68rem;">Bitiş: ${new Date(until).toLocaleDateString('tr-TR')}</small>` : '<small style="display:block;color:var(--text-muted);font-size:.68rem;">Süresiz</small>';
+                return `<span class="forever-plus-member-chip"><i class="fa-solid fa-gem" style="color:#7dd3fc"></i> @${escapeHTML(name)}${expiry}</span>`;
+            }).join('') : '<span class="forever-plus-empty">Henüz Plus üyesi bulunmuyor.</span>';
         }
         let plusTextOnlyMode = false;
         function refreshPlusChatMode() {
@@ -4828,6 +4998,8 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             const region = document.getElementById('regionField').value;
             const birthdate = document.getElementById('authBirthdate').value;
             const kvkkChecked = document.getElementById('authKvkkCheck').checked;
+            const referralCode = String(document.getElementById('authReferralCode')?.value || '').replace(/\D/g, '').slice(0, 6);
+            if (!isLoginMode && referralCode && !/^\d{6}$/.test(referralCode)) return showToast('Davet kodu 6 rakamdan oluşmalıdır.', 'error');
             if (!u || !p) return showToast('Kullanıcı adı ve şifre gereklidir.', 'error');
             if (!isLoginMode && UNSAFE_CHARS_REGEX.test(u)) return showToast("Kullanıcı adında <, >, \" , ' , ` veya & karakterleri kullanılamaz.", 'error');
             if (!isLoginMode && p.length < 8) return showToast('Şifre en az 8 karakter olmalıdır.', 'error');
@@ -4910,6 +5082,17 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                     const userPayload = { username: u, firstName, lastName, displayName: `${firstName} ${lastName}`, region, birthDate: birthdate, authUid: authUser.id, authEmail: authUser.email, googleUid: isGoogle ? authUser.id : null, googleEmail: isGoogle ? (authUser.email || null) : null, appleUid: isApple ? authUser.id : null, appleEmail: isApple ? (authUser.email || null) : null, authProvider: oauthProviderName, ipHash: currentNetwork.ipHash || null, deviceHash: currentNetwork.deviceHash || null, createdAt: Date.now(), lastSeenAt: Date.now(), restricted: false, banned: false, votes: 0, followers: [], following: [], verified: false, special: false, avatarUrl: null, avatarPath: null, role: u === ADMIN_USER ? 'admin' : 'user' };
                     await dataStore.collection('users').doc(u).set(userPayload);
                     await dataStore.collection('accountLinks').doc(authUser.id).set({ username: u, authUid: authUser.id, googleUid: isGoogle ? authUser.id : null, appleUid: isApple ? authUser.id : null, createdAt: Date.now() }, { merge: true });
+                }
+                if (referralCode) {
+                    try {
+                        const { data: referralResult, error: referralError } = await supabaseClient.rpc('aurax_redeem_plus_referral_code', { p_code: referralCode });
+                        if (referralError) throw referralError;
+                        if (referralResult?.ok) showToast(referralResult.message || 'Davet kodu uygulandı.', 'success');
+                        else showToast(referralResult?.message || 'Davet kodu uygulanamadı; kayıt işleminiz tamamlandı.', 'error');
+                    } catch (referralError) {
+                        console.warn('Davet kodu kullanılamadı:', referralError);
+                        showToast('Kayıt tamamlandı; davet kodu uygulanamadı. Kodun doğru olduğundan emin olun.', 'error');
+                    }
                 }
                 registerPasswordRetype = false;
                 if (kvkkStamp) showToast(`Kayıt tamamlandı. KVKK onayınız ${kvkkStamp} olarak kaydedildi.`, 'success');
@@ -5039,7 +5222,10 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 if (!('Notification' in window) || Notification.permission !== 'granted') showPushPermissionPrompt();
             }).catch(() => showPushPermissionPrompt());
             tryResumeActiveRoom();
-            setTimeout(() => showMandatoryAnnouncement(), 350);
+            setTimeout(async () => {
+                await showMandatoryAnnouncement();
+                setTimeout(() => showPlusReferralCampaignOnce(), 500);
+            }, 350);
         }
 
         // Sayfa yenilense/uygulama kapanıp açılsa bile, "Çık" düğmesine
@@ -5069,7 +5255,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             if (!username) return '';
             const u = db.users[username] || {};
             let out = '';
-            const plus = username !== ADMIN_USER && u.plusMember === true;
+            const plus = username !== ADMIN_USER && isPlusMember(username);
             if (username === ADMIN_USER || u.verified === true || plus) out += '<i class="fa-solid fa-circle-check verified-badge" title="Onaylı hesap"></i>';
             if (plus) out += ' <i class="fa-solid fa-gem plus-diamond-badge" title="LIBERTAG Plus üyesi"></i>';
             if (username !== ADMIN_USER && u.special === true) out += ' <i class="fa-solid fa-star special-badge" title="Özel hesap"></i>';
@@ -5282,7 +5468,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
 
         async function deleteMyAccount() {
             if (!currentUser || currentUser === ADMIN_USER) return showToast('Yönetici hesabı bu alandan silinemez.', 'error');
-            if (!confirm('Hesabınızı ve hesabınıza bağlı verileri kalıcı olarak silmek istediğinize emin misiniz?')) return;
+            if (!confirm('Hesabınızın profil ve kişisel verileri silinecek. Yalnızca kimlik bilgisi içermeyen hesap silme denetim kaydı saklanacak. Devam etmek istiyor musunuz?')) return;
             const currentPassword = prompt('Silme işlemini onaylamak için mevcut şifrenizi girin:');
             if (!currentPassword) return;
             try {
@@ -7714,7 +7900,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                         : `<button onclick="pinRoomMessage(${safeJsArg(m.id)})"><i class="fa-solid fa-thumbtack"></i> Sabitle</button>`) : '')
                     + (roomIsAdmin && !me && m.author !== ADMIN_USER ? `<button class="danger" onclick="openActionMenu(${safeJsArg(m.id)}); document.querySelectorAll('.msg-menu.show').forEach(el => el.classList.remove('show'));"><i class="fa-solid fa-shield-halved"></i> Yönetim: Sustur / Sil / At / Şikayet</button>` : '');
 
-                if (m.sticker && !me) menuItems += `<button onclick="saveStickerFromMessage(${safeJsArg(m.id)})"><i class="fa-regular fa-bookmark"></i> Çıkartmaya ekle</button>`;
+                if (m.sticker && !me && !isOfficialForeverSticker(m.img)) menuItems += `<button onclick="saveStickerFromMessage(${safeJsArg(m.id)})"><i class="fa-regular fa-bookmark"></i> Çıkartmaya ekle</button>`;
 
                 // EMOJİ İLE TEPKİLER
                 const reactions = m.reactions || {};
@@ -8139,6 +8325,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             document.querySelectorAll('.msg-menu.show').forEach(el => el.classList.remove('show'));
             const msg = (activeRoomData?.messages || []).find(x => x.id === msgId);
             if (!msg || !msg.sticker || !isSafeMediaUrl(msg.img)) return;
+            if (isOfficialForeverSticker(msg.img)) return showToast('LIBERTAG Plus çıkartmaları kişisel çıkartma listesine kaydedilemez.', 'error');
             try {
                 const list = await loadMyStickers();
                 if (list.some(s => s.url === msg.img)) return showToast('Bu çıkartma zaten sende var.', 'success');
