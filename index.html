@@ -911,6 +911,8 @@
     border:2px solid var(--bg-base);
 }
 .aura-status-avatar img { width:100%; height:100%; object-fit:cover; display:block; }
+.aura-status-avatar > .fa-infinity { font-size:1.45rem; }
+.user-avatar-mini > .fa-infinity { font-size:1.15rem; }
 .aura-status-plus {
     position:relative; width:100%; height:100%; border-radius:50%; display:flex; align-items:center; justify-content:center;
     background:rgba(139,92,246,.12); color:var(--primary); font-size:1.3rem;
@@ -5674,6 +5676,12 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
         }
 
         function hasActiveStatus(username) { return !!getActiveStatus(username); }
+        function renderStatusProfileAvatar(username, altText = '') {
+            const user = db.users[username] || {};
+            return user.avatarUrl
+                ? `<img src="${escapeHTML(user.avatarUrl)}" alt="${escapeHTML(altText || username)}">`
+                : `<i class="fa-solid fa-infinity" aria-hidden="true" title="Profil fotoğrafı eklenmemiş"></i>`;
+        }
         function canViewStatus(username) {
             if (!currentUser || !username) return false;
             if (username === currentUser) return true;
@@ -5689,8 +5697,8 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             const me = db.users[currentUser] || {};
             const myName = currentUser === ADMIN_USER ? 'Forever' : (me.displayName || currentUser);
             const myStatus = getActiveStatus(currentUser);
-            const myInitial = escapeHTML(myName.charAt(0).toUpperCase());
-            create.innerHTML = `<div class="aura-status-avatar-wrap no-status"><div class="aura-status-avatar aura-status-plus">${myStatus && myStatus.image ? `<img src="${escapeHTML(myStatus.image)}" alt="Durumun">` : `<span>${myInitial}</span>`}</div></div><div class="aura-status-name">${myStatus ? 'Durumun' : 'Oluştur'}</div><div class="aura-status-sub">${myStatus ? 'Görüntüle' : '24 saat'}</div>`;
+            const myAvatar = renderStatusProfileAvatar(currentUser, myName);
+            create.innerHTML = `<div class="aura-status-avatar-wrap no-status"><div class="aura-status-avatar aura-status-plus">${myAvatar}</div></div><div class="aura-status-name">${myStatus ? 'Durumun' : 'Oluştur'}</div><div class="aura-status-sub">${myStatus ? 'Görüntüle' : '24 saat'}</div>`;
             create.onclick = myStatus ? () => openStatusView(currentUser) : openStatusCreate;
 
             const usernames = Object.keys(db.statuses || {})
@@ -5700,8 +5708,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 const u = db.users[username] || {};
                 const rawName = u.displayName || username;
                 const status = getActiveStatus(username);
-                const initial = escapeHTML(rawName.charAt(0).toUpperCase());
-                const avatar = status?.image ? `<img src="${escapeHTML(status.image)}" alt="${escapeHTML(rawName)}">` : initial;
+                const avatar = renderStatusProfileAvatar(username, rawName);
                 return `<div class="aura-status-item" onclick="openStatusView(${safeJsArg(username)})"><div class="aura-status-avatar-wrap"><div class="aura-status-avatar">${avatar}</div></div><div class="aura-status-name">${escapeHTML(rawName)}</div><div class="aura-status-sub">${timeAgo(Number(status.createdAt||Date.now()))}</div></div>`;
             }).join('');
 
@@ -5862,9 +5869,8 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
         function renderStatusSearchAvatar(username, fallbackName) {
             const status = canViewStatus(username) ? getActiveStatus(username) : null;
             const rawName = fallbackName || username;
-            const initial = escapeHTML(rawName.charAt(0).toUpperCase());
-            if (!status) return `<div class="user-avatar-mini">${initial}</div>`;
-            const avatar = status.image ? `<img src="${escapeHTML(status.image)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">` : initial;
+            const avatar = renderStatusProfileAvatar(username, rawName);
+            if (!status) return `<div class="user-avatar-mini">${avatar}</div>`;
             return `<div class="user-avatar-mini status-ring-mini" title="Durumunu görüntüle" onclick="openStatusView(${safeJsArg(username)})"><div class="user-avatar-mini" style="width:100%;height:100%;">${avatar}</div></div>`;
         }
 
