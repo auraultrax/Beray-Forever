@@ -2329,7 +2329,7 @@ begin
 
   return new;
 end;
-$;
+$$;
 
 revoke all on function public.aurax_protect_user_entitlements() from public, anon, authenticated;
 
@@ -2841,6 +2841,6 @@ begin
 
   return new;
 end;
-$;
+$$;
 
 notify pgrst, 'reload schema';
