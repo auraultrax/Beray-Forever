@@ -1,4 +1,4 @@
-# CALLOUT feature update notes
+# LIBERTAG feature update notes
 
 The latest correction on `main` keeps the existing room-name/password workflow intact.
 
@@ -17,7 +17,7 @@ The latest correction on `main` keeps the existing room-name/password workflow i
 
 The existing `SUPABASE_TUM_KURULUM.sql` defines the password-based `aurax_join_room(text, text)` and room-name resolver. Keep those functions deployed.
 
-`ROOM_INVITE_ACCESS.sql` now only removes the obsolete one-argument passwordless invite-token RPC and adds `aurax_set_room_decoration(text,text)` for shared Plus room decorations. It does **not** replace the password-based join RPC. Run it only in the CALLOUT'a bağlı Supabase project if you use the shared room decorations.
+`ROOM_INVITE_ACCESS.sql` now only removes the obsolete one-argument passwordless invite-token RPC and adds `aurax_set_room_decoration(text,text)` for shared Plus room decorations. It does **not** replace the password-based join RPC. Run it only in the LIBERTAG'a bağlı Supabase project if you use the shared room decorations.
 
 ## Important limitations / follow-up
 
