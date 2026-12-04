@@ -1587,6 +1587,73 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
   .main-content{padding-left:7px;padding-right:7px}
 }
 </style>
+<style id="libertag-room-and-heart-polish">
+/* Oda ekranı: üç ayrı adım ve görünür oda başlığı. */
+.my-rooms-section{max-width:620px;margin:12px auto 0;padding:0 4px}
+.my-rooms-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
+.my-rooms-heading h3{margin:0;font-size:.98rem;font-weight:850;color:var(--text-main);display:flex;align-items:center;gap:8px}
+.my-rooms-heading p{margin:4px 0 0;color:var(--text-muted);font-size:.76rem;line-height:1.35}
+.my-rooms-count,.room-tab-count{display:inline-flex;align-items:center;justify-content:center;min-width:42px;padding:4px 8px;border-radius:999px;background:rgba(139,92,246,.12);border:1px solid rgba(139,92,246,.28);color:#c4b5fd;font-size:.7rem;font-weight:800;white-space:nowrap}
+.room-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:6px;background:var(--bg-surface);border:1px solid var(--border);border-radius:14px}
+.room-tab-btn{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;padding:10px 7px;border-radius:10px;font-size:.84rem;white-space:nowrap}
+.room-tab-btn.active{background:rgba(139,92,246,.14)}
+.room-tab-content{padding:16px 0 24px}
+.room-form-card{padding:22px 18px;max-width:460px}
+.room-form-card h2{font-size:1.15rem;margin:0 0 12px}
+.room-form-card>.fa-solid,.room-form-card>.fa-plus-circle{font-size:2.1rem;margin-bottom:10px}
+.room-item{justify-content:flex-start;padding:10px 12px}
+.room-item-chevron{color:var(--text-muted);font-size:.75rem}
+.chat-header{min-height:62px;padding:10px 14px;gap:12px}
+.chat-header-room-title{display:flex;align-items:center;gap:9px;flex:1 1 auto;min-width:0;overflow:hidden}
+.chat-header-room-title>i{flex:0 0 auto;color:var(--primary);font-size:1rem}
+.chat-header-room-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
+.chat-header-room-copy strong{display:block;max-width:100%;font-size:.98rem;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-header-room-copy small{font-size:.68rem;color:var(--text-muted);font-weight:600}
+.chat-header-actions-wrap{flex:0 0 auto;display:flex;align-items:center;gap:6px}
+.chat-header-actions{display:flex;align-items:center;gap:7px;min-width:0;overflow:visible}
+.room-header-more-wrap{position:relative}
+.room-header-more-btn,.room-header-exit-btn{height:38px;min-width:38px;padding:0 10px;border:1px solid var(--border);border-radius:12px;background:var(--bg-surface-hover);color:var(--text-main);display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:.82rem;font-weight:800;cursor:pointer}
+.room-header-more-btn{width:40px;padding:0;font-size:1rem}
+.room-header-exit-btn{color:#fda4af;border-color:rgba(244,63,94,.28);background:rgba(244,63,94,.08)}
+.room-header-more-menu{display:none;position:absolute;right:0;top:calc(100% + 9px);width:min(270px,84vw);max-height:min(70dvh,480px);overflow-y:auto;z-index:1001;padding:7px;border:1px solid var(--border);border-radius:15px;background:var(--bg-surface);box-shadow:0 16px 45px rgba(0,0,0,.55)}
+.room-header-more-menu.show{display:flex;flex-direction:column;gap:3px}
+.room-header-more-menu button{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:9px 11px;border:0;border-radius:10px;background:transparent;color:var(--text-main);text-align:left;font-size:.82rem;font-weight:700;cursor:pointer}
+.room-header-more-menu button:hover{background:var(--bg-surface-hover)}
+.room-header-more-menu button>i{width:18px;text-align:center;color:var(--primary);flex:0 0 auto}
+.room-header-more-menu .notif-count-badge{margin-left:auto}
+.room-system-event{display:flex;justify-content:center;align-items:center;gap:8px;max-width:min(92%,620px);align-self:center;margin:3px auto;padding:7px 12px;border:1px solid rgba(139,92,246,.2);border-radius:999px;background:rgba(139,92,246,.08);color:var(--text-muted);font-size:.72rem;line-height:1.35;text-align:center}
+.room-system-event span{overflow-wrap:anywhere}
+.room-system-event i{margin-right:5px;color:var(--primary)}
+.room-system-event time{flex:0 0 auto;font-size:.62rem;opacity:.72}
+.room-exit-choice-overlay{position:fixed;inset:0;z-index:120020;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.room-exit-choice-overlay.show{display:flex}
+.room-exit-choice-card{width:min(100%,390px);padding:22px;border:1px solid var(--border);border-radius:20px;background:var(--bg-surface);box-shadow:0 24px 70px rgba(0,0,0,.55);text-align:center}
+.room-exit-choice-icon{width:46px;height:46px;margin:0 auto 10px;border-radius:14px;display:grid;place-items:center;background:rgba(139,92,246,.12);color:var(--primary);font-size:1.15rem}
+.room-exit-choice-card h3{font-size:1.06rem;margin:0 0 12px}
+.room-exit-choice-card p{font-size:.86rem;line-height:1.45;color:var(--text-muted);margin:5px 0}
+.room-exit-choice-card p strong{color:var(--text-main);font-weight:900}
+.room-exit-choice-note{display:block;margin:10px 0;color:var(--text-muted);font-size:.72rem;line-height:1.4}
+.room-exit-choice-actions{display:grid;gap:8px;margin-top:17px}
+.room-exit-choice-actions .btn{width:100%;justify-content:center}
+@media(max-width:700px){
+ .chat-header{padding:calc(8px + env(safe-area-inset-top,0px)) max(9px,env(safe-area-inset-right,0px)) 8px max(9px,env(safe-area-inset-left,0px));gap:7px}
+ .chat-header-room-title{gap:7px}
+ .chat-header-room-copy strong{font-size:.91rem}
+ .chat-header-room-copy small{font-size:.62rem}
+ .chat-header-actions{gap:5px;max-width:none}
+ .room-header-more-btn,.room-header-exit-btn{height:35px;min-width:35px;padding:0 8px}
+ .room-header-exit-btn span{display:none}
+ .room-tabs{gap:4px;padding:5px}
+ .room-tab-btn{font-size:.76rem;padding:9px 4px;gap:4px}
+ .room-tab-count{min-width:34px;padding:3px 5px;font-size:.62rem}
+ .my-rooms-heading h3{font-size:.9rem}
+ .room-system-event{max-width:96%;font-size:.68rem}
+}
+.status-heart-flight-layer{position:fixed;inset:0;z-index:100010;overflow:hidden;pointer-events:none}
+.status-heart-flight{position:absolute;bottom:14vh;display:block;font-size:var(--heart-size,26px);line-height:1;font-weight:900;color:transparent;background:linear-gradient(135deg,var(--primary),var(--accent));-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 4px 9px rgba(236,72,153,.34));animation:statusHeartFly 2.1s cubic-bezier(.18,.72,.26,1) forwards;will-change:transform,opacity}
+@keyframes statusHeartFly{0%{opacity:0;transform:translate3d(0,0,0) scale(.35) rotate(0deg)}12%{opacity:1;transform:translate3d(0,-7px,0) scale(1.15) rotate(0deg)}100%{opacity:0;transform:translate3d(var(--heart-drift,0px),-62vh,0) scale(1.5) rotate(var(--heart-rotate,0deg))}}
+@media(prefers-reduced-motion:reduce){.status-heart-flight{animation-duration:.01ms}}
+</style>
 </head>
 <body>
 
@@ -1795,33 +1862,37 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
             <!-- ODALAR -->
             <section id="view-odalar" class="view-section">
                 <div id="roomSelectionArea">
-                    <div class="room-tabs">
-                        <button class="room-tab-btn active" onclick="switchRoomTab('join', this)">Odaya Katıl</button>
-                        <button class="room-tab-btn" onclick="switchRoomTab('create', this)">Oda Oluştur</button>
+                    <div class="room-tabs" role="tablist" aria-label="Oda işlemleri">
+                        <button type="button" class="room-tab-btn active" data-room-tab="mine" onclick="switchRoomTab('mine', this)">Odalarım <span id="myRoomsCount" class="room-tab-count">0/3</span></button>
+                        <button type="button" class="room-tab-btn" data-room-tab="join" onclick="switchRoomTab('join', this)">Odaya Katıl</button>
+                        <button type="button" class="room-tab-btn" data-room-tab="create" onclick="switchRoomTab('create', this)">Oda Oluştur</button>
                     </div>
-                    
-                    <div id="tab-join" class="room-tab-content active">
-                        <div class="room-form-card">
-                            <i class="fa-solid fa-door-open"></i>
-                            <h2 style="margin-bottom: 20px;">Mevcut Odaya Bağlan</h2>
-                            
-                            <input type="text" id="joinRoomInvite" class="input-box" placeholder="Oda adı veya oda bağlantısı" autocomplete="off">
-                            <input type="password" id="joinRoomPassword" class="input-box" placeholder="Oda Şifresi" autocomplete="current-password">
-                            <button class="btn" style="width: 100%;" onclick="joinRoom()">Giriş Yap</button>
-                        </div>
 
-                        <!-- ODALAR: kişinin daha önce girdiği (üye olduğu) tüm odalar burada listelenir,
-                             tıklayınca şifre sormadan doğrudan odaya girer. -->
+                    <div id="tab-mine" class="room-tab-content active">
                         <div class="my-rooms-section">
-                            <h3><i class="fa-solid fa-comments"></i> Odalarım</h3>
+                            <div class="my-rooms-heading">
+                                <div><h3><i class="fa-solid fa-comments"></i> Kayıtlı Odalarım</h3><p>Katıldığın odalara buradan yeniden girebilirsin.</p></div>
+                                <span id="myRoomsCountLarge" class="my-rooms-count">0 / 3</span>
+                            </div>
                             <div id="myRoomsList" class="my-rooms-list"></div>
                         </div>
                     </div>
-                    
+
+                    <div id="tab-join" class="room-tab-content">
+                        <div class="room-form-card">
+                            <i class="fa-solid fa-door-open"></i>
+                            <h2>Mevcut Odaya Katıl</h2>
+                            <p class="room-form-hint">Oda adını ve oda şifresini girerek katılabilirsin.</p>
+                            <input type="text" id="joinRoomInvite" class="input-box" placeholder="Oda adı veya oda bağlantısı" autocomplete="off">
+                            <input type="password" id="joinRoomPassword" class="input-box" placeholder="Oda Şifresi" autocomplete="current-password">
+                            <button class="btn" style="width:100%;" onclick="joinRoom()">Odaya Katıl</button>
+                        </div>
+                    </div>
+
                     <div id="tab-create" class="room-tab-content">
                         <div class="room-form-card">
                             <i class="fa-solid fa-plus-circle"></i>
-                            <h2 style="margin-bottom: 20px;">Yeni Oda Kur</h2>
+                            <h2>Yeni Oda Oluştur</h2>
                             <input type="text" id="newRoomName" class="input-box" placeholder="Oda Adı" maxlength="60">
                             <input type="password" id="newRoomPassword" class="input-box" placeholder="Oda Şifresi" autocomplete="new-password">
                             <p class="room-form-hint">Odaya oda adı ve şifresiyle katılınır. Paylaşılan bağlantı oda adını doldurur; şifre yine istenir.</p>
@@ -1837,7 +1908,7 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
                                     <span class="room-option-copy"><strong>YouTube</strong><small>İstersen aç</small></span>
                                 </label>
                             </div>
-                            <button class="btn" style="width: 100%;" onclick="createRoom()">Oluştur ve Katıl</button>
+                            <button class="btn" style="width:100%;" onclick="createRoom()">Oluştur ve Katıl</button>
                         </div>
                     </div>
                 </div>
@@ -1845,13 +1916,15 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
                 <!-- ODA İÇİ CHAT -->
                 <div id="roomChatArea">
                     <div class="chat-header">
-                        <div><i class="fa-solid fa-hashtag" style="color:var(--text-muted);"></i> <span id="activeRoomTitle">Oda</span></div>
-                        <div class="chat-header-actions-wrap">
-                        <button type="button" class="room-theme-btn" onclick="openRoomThemePanel()" title="Oda teması ve baloncuk ayarları"><i class="fa-solid fa-palette"></i></button>
-                        <button type="button" class="room-theme-btn" onclick="shareRoomInvite()" title="Oda bağlantısını paylaş"><i class="fa-solid fa-share-nodes"></i></button>
-                        <div class="chat-header-actions" id="roomChatHeaderActions">
-                            <!-- JS ile dinamik olarak Çık ve Odayı Sil butonları buraya gelir -->
+                        <div class="chat-header-room-title">
+                            <i class="fa-solid fa-hashtag" aria-hidden="true"></i>
+                            <div class="chat-header-room-copy">
+                                <strong id="activeRoomTitle">Oda</strong>
+                                <small id="activeRoomMemberCount">Oda üyeleri</small>
+                            </div>
                         </div>
+                        <div class="chat-header-actions-wrap">
+                            <div class="chat-header-actions" id="roomChatHeaderActions"></div>
                         </div>
                     </div>
                     <div id="chatPinnedBar"></div>
@@ -3966,6 +4039,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
         let reportsUnsubscribe = null;
         let announcementUnsubscribe = null;
         let statusUnsubscribe = null;
+        let statusesSnapshotInitialized = false;
         let statusExpiryTimer = null;
         let announcementExpiryTimer = null;
         let activeAnnouncements = [];
@@ -4024,8 +4098,19 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
 
             // DURUM / HİKÂYE SİSTEMİ: Tek aktif durum/kullanıcı, 24 saat sonra otomatik gizlenir.
             if (!statusUnsubscribe) statusUnsubscribe = dataStore.collection('statuses').onSnapshot(snapshot => {
-                db.statuses = {};
-                snapshot.forEach(doc => { db.statuses[doc.id] = { id: doc.id, ...doc.data() }; });
+                const previousStatuses = db.statuses || {};
+                const nextStatuses = {};
+                snapshot.forEach(doc => { nextStatuses[doc.id] = { id: doc.id, ...doc.data() }; });
+                if (statusesSnapshotInitialized) {
+                    Object.entries(nextStatuses).forEach(([owner, item]) => {
+                        if (activeStatusViewUsername !== owner || !document.getElementById('statusViewModalOverlay')?.classList.contains('show')) return;
+                        const oldHearts = Array.isArray(previousStatuses[owner]?.specialHearts) ? previousStatuses[owner].specialHearts : [];
+                        const newHearts = Array.isArray(item.specialHearts) ? item.specialHearts : [];
+                        newHearts.filter(sender => !oldHearts.includes(sender)).forEach(sender => animateStatusSpecialHeart(owner, sender));
+                    });
+                }
+                db.statuses = nextStatuses;
+                statusesSnapshotInitialized = true;
                 renderStatusBar();
                 if (document.getElementById('searchModalOverlay')?.classList.contains('show')) {
                     if (currentSearchTab === 'search') renderUserSearch();
@@ -4714,15 +4799,10 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             const overlay = document.getElementById('notifModalOverlay');
             if (overlay) overlay.classList.remove('show');
         }
-        // Oda sekmesini (Katıl/Oluştur) programatik olarak seçer.
+        // Oda sekmesini programatik olarak seçer.
         function selectRoomTab(tab) {
-            document.querySelectorAll('.room-tab-btn').forEach(b => b.classList.remove('active'));
-            document.querySelectorAll('.room-tab-content').forEach(c => c.classList.remove('active'));
-            const btns = document.querySelectorAll('.room-tab-btn');
-            const btn = tab === 'join' ? btns[0] : btns[1];
-            if (btn) btn.classList.add('active');
-            const content = document.getElementById(`tab-${tab}`);
-            if (content) content.classList.add('active');
+            document.querySelectorAll('.room-tab-btn').forEach(b => b.classList.toggle('active', b.dataset.roomTab === tab));
+            document.querySelectorAll('.room-tab-content').forEach(c => c.classList.toggle('active', c.id === `tab-${tab}`));
         }
 
         function goToNotifTarget(notifId) {
@@ -6887,7 +6967,36 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 showToast('Durum yayınlanamadı: ' + (e.code || e.message || 'Bilinmeyen hata') + hint, 'error');
             }
         }
+        let activeStatusViewUsername = null;
+        function animateStatusSpecialHeart(statusOwner, sender) {
+            if (activeStatusViewUsername !== statusOwner || !document.getElementById('statusViewModalOverlay')?.classList.contains('show')) return;
+            let layer = document.getElementById('statusHeartFlightLayer');
+            if (!layer) {
+                layer = document.createElement('div');
+                layer.id = 'statusHeartFlightLayer';
+                layer.className = 'status-heart-flight-layer';
+                layer.setAttribute('aria-hidden', 'true');
+                document.body.appendChild(layer);
+            }
+            const burst = ['♥','♥','♥','♥','♥','♥','♥'];
+            burst.forEach((heart, index) => {
+                const particle = document.createElement('span');
+                particle.className = 'status-heart-flight';
+                particle.textContent = heart;
+                particle.style.left = `${28 + Math.random() * 44}%`;
+                particle.style.setProperty('--heart-drift', `${Math.round((Math.random() - .5) * 130)}px`);
+                particle.style.setProperty('--heart-rotate', `${Math.round((Math.random() - .5) * 50)}deg`);
+                particle.style.setProperty('--heart-size', `${18 + Math.random() * 25}px`);
+                particle.style.animationDelay = `${index * 65}ms`;
+                particle.addEventListener('animationend', () => particle.remove(), { once: true });
+                layer.appendChild(particle);
+            });
+            while (layer.children.length > 40) layer.firstElementChild?.remove();
+            window.setTimeout(() => { if (layer && !layer.children.length) layer.remove(); }, 2800);
+        }
+
         function openStatusView(username) {
+            activeStatusViewUsername = username;
             const item = getActiveStatus(username);
             if (!item) return showToast('Bu durumun süresi dolmuş.', 'error');
             if (!canViewStatus(username)) return showToast('Bu hikâyeyi yalnızca hikâye sahibini takip edenler görebilir.', 'error');
@@ -6954,6 +7063,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 if (!data || !Array.isArray(data.specialHearts)) throw new Error('Özel kalp yanıtı okunamadı.');
                 if (db.statuses[username]) db.statuses[username].specialHearts = data.specialHearts;
                 openStatusView(username);
+                if (data.active === true) animateStatusSpecialHeart(username, currentUser);
             } catch (e) {
                 console.error('Özel kalp gönderilemedi:', e);
                 showToast(e?.message || 'Özel kalp gönderilemedi. Plus durum özellikleri SQL güncellemesini kontrol edin.', 'error');
@@ -6984,7 +7094,10 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 if (input) input.focus();
             }
         }
-        function closeStatusView() { document.getElementById('statusViewModalOverlay')?.classList.remove('show'); }
+        function closeStatusView() {
+            document.getElementById('statusViewModalOverlay')?.classList.remove('show');
+            activeStatusViewUsername = null;
+        }
         async function deleteOwnStatus() {
             if (!currentUser || !getActiveStatus(currentUser)) return;
             try {
@@ -7806,12 +7919,8 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
            6. ODA YÖNETİMİ & ODAYI SİLME DÜZELTMESİ
            ========================================================================== */
         function switchRoomTab(tab, tabButton = null) {
-            document.querySelectorAll('.room-tab-btn').forEach(b => b.classList.remove('active'));
-            document.querySelectorAll('.room-tab-content').forEach(c => c.classList.remove('active'));
-            
-            const activeButton = tabButton || (typeof event !== 'undefined' ? event?.currentTarget : null);
-            if (activeButton) activeButton.classList.add('active');
-            document.getElementById(`tab-${tab}`).classList.add('active');
+            document.querySelectorAll('.room-tab-btn').forEach(b => b.classList.toggle('active', b === tabButton || b.dataset.roomTab === tab));
+            document.querySelectorAll('.room-tab-content').forEach(c => c.classList.toggle('active', c.id === `tab-${tab}`));
         }
 
         let roomUnsubscribe = null;
@@ -7828,20 +7937,40 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             return room.admin === currentUser || (room.admins || []).includes(currentUser) || currentUser === ADMIN_USER;
         }
 
+        function getRoomMembershipLimit(username = currentUser) {
+            if (!username) return 3;
+            return isPlusMember(username) ? 5 : 3;
+        }
+        function getJoinedRoomCount(username = currentUser) {
+            if (!username) return 0;
+            return Object.values(db.rooms || {}).filter(r => r && r.deleted !== true && Array.isArray(r.members) && r.members.includes(username)).length;
+        }
+        function roomLimitMessage(limit = getRoomMembershipLimit()) {
+            return limit === 5
+                ? 'Plus üyeleri en fazla 5 kayıtlı odaya katılabilir. Önce kayıtlı odalarından birinden çık.'
+                : 'Normal hesaplar en fazla 3 kayıtlı odaya katılabilir. Önce kayıtlı odalarından birinden çık.';
+        }
         function renderRoomList() {
             const list = document.getElementById('myRoomsList') || document.getElementById('roomList') || document.getElementById('roomsList') || document.querySelector('.room-list');
             if (!list) return;
             const rooms = Object.values(db.rooms || {})
-                .filter(r => Array.isArray(r.members) && r.members.includes(currentUser))
+                .filter(r => Array.isArray(r.members) && r.members.includes(currentUser) && r.deleted !== true)
                 .sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+            const limit = getRoomMembershipLimit();
+            const counter = `${rooms.length} / ${limit}`;
+            const compactCount = document.getElementById('myRoomsCount');
+            const largeCount = document.getElementById('myRoomsCountLarge');
+            if (compactCount) compactCount.textContent = counter;
+            if (largeCount) largeCount.textContent = counter;
             list.innerHTML = rooms.length
                 ? rooms.map(r => {
                     const avatar = isSafeMediaUrl(r.roomAvatarUrl)
                         ? `<img class="room-item-avatar" src="${escapeHTML(r.roomAvatarUrl)}" alt="">`
                         : '<div class="room-item-avatar room-item-avatar-empty"><i class="fa-solid fa-comments"></i></div>';
-                    return `<div class="room-item" onclick="enterMyRoom(${safeJsArg(r.id)})">${avatar}<div class="room-item-copy"><strong>${escapeHTML(r.displayName || r.id)}</strong><span>${(r.members||[]).length} üye</span></div></div>`;
+                    const role = r.admin === currentUser || (Array.isArray(r.admins) && r.admins.includes(currentUser)) ? ' · Yönetici' : '';
+                    return `<div class="room-item" onclick="enterMyRoom(${safeJsArg(r.id)})">${avatar}<div class="room-item-copy"><strong>${escapeHTML(r.displayName || r.id)}</strong><span>${(r.members||[]).length} üye${role}</span></div><i class="fa-solid fa-chevron-right room-item-chevron" aria-hidden="true"></i></div>`;
                 }).join('')
-                : '<p class="my-rooms-empty">Henüz girdiğin bir oda yok.</p>';
+                : '<p class="my-rooms-empty">Henüz kayıtlı bir odan yok. Katıldığın odalar burada görünür.</p>';
         }
 
         function roomIsSystemLocked(room) {
@@ -7898,6 +8027,8 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 const drawingEnabled = !!document.getElementById('newRoomDrawingEnabled')?.checked;
                 const youtubeEnabled = !!document.getElementById('newRoomYoutubeEnabled')?.checked;
                 if (!n) return showToast("Oda adı zorunludur.", "error");
+                const roomLimit = getRoomMembershipLimit();
+                if (getJoinedRoomCount() >= roomLimit) return showToast(roomLimitMessage(roomLimit), 'error');
                 if (!password) return showToast("Oda şifresi zorunludur.", "error");
                 if (password.length > 256) return showToast("Oda şifresi çok uzun.", "error");
                 if (UNSAFE_CHARS_REGEX.test(n)) return showToast("Oda adında izin verilmeyen karakter var.", "error");
@@ -7948,6 +8079,10 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 const rawRoom = (document.getElementById('joinRoomInvite')?.value || '').trim();
                 const password = document.getElementById('joinRoomPassword')?.value || '';
                 if (!rawRoom) return showToast('Oda adı veya oda bağlantısı girin.', 'error');
+                const requestedRoom = Object.values(db.rooms || {}).find(r => r && (r.id === rawRoom || String(r.displayName || '').toLowerCase() === rawRoom.toLowerCase()));
+                if (!requestedRoom?.members?.includes(currentUser) && getJoinedRoomCount() >= getRoomMembershipLimit()) {
+                    return showToast(roomLimitMessage(), 'error');
+                }
                 if (!password) return showToast('Oda şifresi zorunludur.', 'error');
 
                 let roomName = rawRoom;
@@ -7970,7 +8105,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 document.getElementById('joinRoomPassword').value = '';
             } catch (e) {
                 console.error(e);
-                showToast("Odaya girilemedi: " + (e.code || e.message), "error");
+                showToast(String(e?.message || '').includes('ROOM_LIMIT_REACHED') ? roomLimitMessage() : ("Odaya girilemedi: " + (e.code || e.message)), "error");
             }
         }
 
@@ -8027,9 +8162,26 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                     leaveRoom();
                     return;
                 }
-                const isOwner = activeRoomData.admin === currentUser || currentUser === ADMIN_USER;
+                const roomOwnerUid = activeRoomData.ownerUid || null;
+                const signedInUid = authService.currentUser?.id || null;
+                const isOwner = activeRoomData.admin === currentUser || currentUser === ADMIN_USER || (roomOwnerUid && roomOwnerUid === signedInUid);
                 const isMod = isRoomAdmin(activeRoomData);
-                document.getElementById('roomChatHeaderActions').innerHTML = `<button class="btn btn-outline" onclick="openRoomPrivateNotifPanel()" title="Özel Bildirimler" id="roomPrivateNotifBtn" style="position:relative;"><i class="fa-solid fa-user-lock"></i><span class="notif-count-badge" id="roomPrivateBadge" style="position:absolute;top:-4px;right:-4px;margin:0;"></span></button><button class="btn btn-outline" onclick="openDrawPanel()" title="Birlikte Çiz" id="roomDrawHeaderBtn"><i class="fa-solid fa-lock"></i></button><button class="btn btn-outline" onclick="openRoomYoutube()" title="YouTube" id="roomYoutubeHeaderBtn"><i class="fa-solid fa-lock"></i></button>${isMod ? '<button class="btn btn-outline" onclick="openRoomMembersPanel()" title="Üyeler"><i class="fa-solid fa-users"></i></button>' : ''}${isOwner ? '<button class="btn btn-danger" onclick="deleteActiveRoom()">Odayı Sil</button>' : ''}<button class="btn btn-outline" onclick="leaveRoom()">Çık</button>`; updateRoomFeatureButtons(); updateRoomPrivateBadge();
+                document.getElementById('activeRoomMemberCount').textContent = `${(activeRoomData.members || []).length} üye`;
+                document.getElementById('roomChatHeaderActions').innerHTML = `
+                    <div class="room-header-more-wrap">
+                        <button type="button" class="room-header-more-btn" onclick="toggleRoomHeaderMenu(event)" aria-label="Oda araçları" title="Oda araçları"><i class="fa-solid fa-ellipsis"></i></button>
+                        <div class="room-header-more-menu" id="roomHeaderMoreMenu">
+                            <button type="button" onclick="closeRoomHeaderMenu();openRoomPrivateNotifPanel()" id="roomPrivateNotifBtn"><i class="fa-solid fa-user-lock"></i><span>Özel Bildirimler</span><span class="notif-count-badge" id="roomPrivateBadge"></span></button>
+                            <button type="button" onclick="closeRoomHeaderMenu();openDrawPanel()" id="roomDrawHeaderBtn"><i class="fa-solid fa-lock"></i><span>Birlikte Çiz</span></button>
+                            <button type="button" onclick="closeRoomHeaderMenu();openRoomYoutube()" id="roomYoutubeHeaderBtn"><i class="fa-solid fa-lock"></i><span>YouTube</span></button>
+                            ${isMod ? '<button type="button" onclick="closeRoomHeaderMenu();openRoomMembersPanel()"><i class="fa-solid fa-users"></i><span>Üyeler ve Yönetim</span></button>' : ''}
+                            <button type="button" onclick="closeRoomHeaderMenu();openRoomThemePanel()"><i class="fa-solid fa-palette"></i><span>Oda Teması</span></button>
+                            <button type="button" onclick="closeRoomHeaderMenu();shareRoomInvite()"><i class="fa-solid fa-share-nodes"></i><span>Oda Bağlantısını Paylaş</span></button>
+                        </div>
+                    </div>
+                    <button type="button" class="room-header-exit-btn" onclick="confirmLeaveRoom()" title="Odadan çık"><i class="fa-solid fa-arrow-right-from-bracket"></i><span>Çık</span></button>
+                `;
+                updateRoomFeatureButtons(); updateRoomPrivateBadge();
                 if (!roomDrawingIsActive() && document.getElementById('drawModalOverlay')?.classList.contains('show')) closeDrawPanel();
                 if (!roomYoutubeIsActive() && document.getElementById('roomYoutubeOverlay')?.classList.contains('show')) closeRoomYoutube();
                 renderChat();
@@ -8044,15 +8196,70 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             roomUnsubscribe = () => { try { stopRoomDocListener(); } finally { stopRoomEmojiChannel(); } };
         }
 
-        function leaveRoom() {
-            // Gerçek çıkış: yönetici/kurucu değilse üyelikten de düşer, böylece bu
-            // odadan artık mesaj bildirimi gelmez (daha önce "Çık" sadece ekranı
-            // kapatıyordu, üyelik Supabase DB'da kalıyordu — bildirimler bu yüzden
-            // odadan hiç ayrılmamış gibi gelmeye devam ediyordu).
-            if (activeRoom && activeRoomData && !isRoomAdmin(activeRoomData)) {
-                const members = (activeRoomData.members || []).filter(x => x !== currentUser);
-                dataStore.collection('rooms').doc(activeRoom).update({ members }).catch(console.error);
+        function toggleRoomHeaderMenu(event) {
+            if (event) event.stopPropagation();
+            document.getElementById('roomHeaderMoreMenu')?.classList.toggle('show');
+        }
+        function closeRoomHeaderMenu() {
+            document.getElementById('roomHeaderMoreMenu')?.classList.remove('show');
+        }
+        document.addEventListener('click', event => {
+            if (!event.target.closest('.room-header-more-wrap')) closeRoomHeaderMenu();
+        });
+
+        function confirmLeaveRoom() {
+            if (!activeRoom || !activeRoomData) return;
+            closeRoomHeaderMenu();
+            const roomOwnerUid = activeRoomData.ownerUid || null;
+            const signedInUid = authService.currentUser?.id || null;
+            const canDelete = activeRoomData.admin === currentUser || currentUser === ADMIN_USER || (roomOwnerUid && roomOwnerUid === signedInUid);
+            let overlay = document.getElementById('roomExitChoiceOverlay');
+            if (!overlay) {
+                overlay = document.createElement('div');
+                overlay.id = 'roomExitChoiceOverlay';
+                overlay.className = 'room-exit-choice-overlay';
+                overlay.addEventListener('click', event => { if (event.target === overlay) closeRoomExitChoice(); });
+                document.body.appendChild(overlay);
             }
+            overlay.innerHTML = `
+                <section class="room-exit-choice-card" role="dialog" aria-modal="true" aria-labelledby="roomExitChoiceTitle">
+                    <div class="room-exit-choice-icon"><i class="fa-solid fa-door-open"></i></div>
+                    <h3 id="roomExitChoiceTitle">Odadan ayrıl</h3>
+                    <p>Bu odayı tamamen silmek mi istiyorsunuz?</p>
+                    <p><strong>Sadece çıkmak mı istiyorsunuz?</strong></p>
+                    ${canDelete ? '' : '<small class="room-exit-choice-note">Odayı tamamen silme yetkisi yalnızca oda kurucusundadır.</small>'}
+                    <div class="room-exit-choice-actions">
+                        ${canDelete ? '<button type="button" class="btn btn-danger" onclick="closeRoomExitChoice();deleteActiveRoom()"><i class="fa-solid fa-trash"></i> Odayı Tamamen Sil</button>' : ''}
+                        <button type="button" class="btn" onclick="performLeaveRoom()"><i class="fa-solid fa-right-from-bracket"></i> Sadece Çık</button>
+                        <button type="button" class="btn btn-outline" onclick="closeRoomExitChoice()">Vazgeç</button>
+                    </div>
+                </section>`;
+            overlay.classList.add('show');
+        }
+        function closeRoomExitChoice() {
+            document.getElementById('roomExitChoiceOverlay')?.classList.remove('show');
+        }
+        async function performLeaveRoom() {
+            if (!activeRoom) return;
+            const leavingRoom = activeRoom;
+            try {
+                const { data, error } = await supabaseClient.rpc('aurax_leave_room', { p_room: leavingRoom });
+                if (error) throw error;
+                closeRoomExitChoice();
+                leaveRoom();
+                renderRoomList();
+                if (data?.ownerTransferred) showToast(`Odadan çıktın. Oda kuruculuğu @${data.newOwner} kullanıcısına devredildi.`, 'success');
+                else showToast('Odadan ayrıldın. Oda diğer üyeler için açık kalmaya devam ediyor.', 'success');
+            } catch (e) {
+                console.error('Odadan ayrılma hatası:', e);
+                showToast(e?.message || 'Odadan ayrılamadın.', 'error');
+            }
+        }
+
+        // Yalnızca sohbet görünümünü kapatır. Üyelikten çıkma işlemi aurax_leave_room RPC'sidir.
+        function leaveRoom() {
+            closeRoomExitChoice();
+            closeRoomHeaderMenu();
             if (roomUnsubscribe) { roomUnsubscribe(); roomUnsubscribe = null; }
             if (roomYoutubeUnsubscribe) { roomYoutubeUnsubscribe(); roomYoutubeUnsubscribe = null; }
             closeRoomYoutube();
@@ -8063,10 +8270,12 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             document.body.classList.remove('room-chat-open');
             document.getElementById('roomSelectionArea').style.display = 'block';
             document.getElementById('roomChatArea').style.display = 'none';
+            renderRoomList();
         }
 
         async function deleteActiveRoom() {
             if (!activeRoom || !activeRoomData) return;
+            closeRoomExitChoice();
             const roomToDelete = activeRoom;
             const roomOwnerUid = activeRoomData.ownerUid || null;
             const signedInUid = authService.currentUser?.id || null;
@@ -8261,19 +8470,29 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             if (!activeRoom || !activeRoomData || !isRoomAdmin(activeRoomData)) return showToast('Bu işlem yalnızca oda yöneticisi içindir.', 'error');
             if (!username || (activeRoomData.members || []).includes(username)) return showToast('Bu kullanıcı zaten odada.', 'error');
             try {
-                const ref = dataStore.collection('rooms').doc(activeRoom);
-                await ref.update({ members: supabaseFieldValue.arrayUnion(username) });
+                const { data, error } = await supabaseClient.rpc('aurax_room_add_member', {
+                    p_room: activeRoom,
+                    p_username: username
+                });
+                if (error) throw error;
+                if (data?.added === false) return showToast('Bu kullanıcı zaten odada.', 'error');
                 try {
-                    await sendNotification(username, 'room_invite', `@${currentUser} sizi "${activeRoom}" odasına ekledi.`, { roomId: activeRoom });
+                    await sendNotification(username, 'room_invite', `@${currentUser} sizi "${activeRoomData.displayName || activeRoom}" odasına ekledi.`, { roomId: activeRoom });
                 } catch (notificationErr) {
                     console.warn('Oda davet bildirimi yazılamadı; üyelik yine de başarıyla eklendi:', notificationErr);
                 }
-                showToast(`@${username} odaya eklendi.`, 'success');
+                if (Array.isArray(data?.members)) activeRoomData.members = data.members;
+                if (data?.event) {
+                    activeRoomData.messages = [...(activeRoomData.messages || []), data.event];
+                    renderChat();
+                }
+                showToast(`@${username} odaya eklendi. Herkes oda akışında görebilir.`, 'success');
                 renderRoomAddMemberSearch();
                 renderRoomMembersPanel();
+                renderRoomList();
             } catch (e) {
                 console.error('Odaya kullanıcı ekleme hatası:', e);
-                showToast('Kullanıcı odaya eklenemedi: ' + (e.code || e.message), 'error');
+                showToast(e?.message || 'Kullanıcı odaya eklenemedi.', 'error');
             }
         }
 
@@ -8329,26 +8548,46 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 .catch(e => { console.error(e); showToast("İşlem başarısız.", "error"); });
         }
 
-        function removeRoomAdmin(username) {
+        async function removeRoomAdmin(username) {
             if (!activeRoom || !activeRoomData || !isRoomAdmin(activeRoomData)) return;
-            const admins = [...(activeRoomData.admins || [])].filter(u => u !== username);
-            dataStore.collection('rooms').doc(activeRoom).update({ admins })
-                .then(() => showToast(`${username} yöneticilikten çıkarıldı.`))
-                .catch(e => { console.error(e); showToast("İşlem başarısız.", "error"); });
+            try {
+                const { data, error } = await supabaseClient.rpc('aurax_set_room_admin', {
+                    p_room: activeRoom, p_username: username, p_enabled: false
+                });
+                if (error) throw error;
+                if (data?.changed === false) return;
+                if (Array.isArray(data?.admins)) activeRoomData.admins = data.admins;
+                if (data?.event) activeRoomData.messages = [...(activeRoomData.messages || []), data.event];
+                renderRoomMembersPanel();
+                renderChat();
+                showToast(`@${username} yöneticilikten çıkarıldı. Değişiklik oda üyelerine gösterildi.`, 'success');
+            } catch (e) {
+                console.error('Oda yöneticisi kaldırılamadı:', e);
+                showToast(e?.message || 'Yöneticilik kaldırılamadı.', 'error');
+            }
         }
 
-        function makeRoomAdmin(username) {
+        async function makeRoomAdmin(username) {
             if (!activeRoom || !activeRoomData || !isRoomAdmin(activeRoomData)) return;
-            const admins = [...(activeRoomData.admins || [])];
-            if (admins.includes(username)) return;
-            admins.push(username);
-            dataStore.collection('rooms').doc(activeRoom).update({ admins })
-                .then(() => showToast(`${username} yönetici yapıldı.`))
-                .catch(e => { console.error(e); showToast("İşlem başarısız.", "error"); });
+            try {
+                const { data, error } = await supabaseClient.rpc('aurax_set_room_admin', {
+                    p_room: activeRoom, p_username: username, p_enabled: true
+                });
+                if (error) throw error;
+                if (data?.changed === false) return;
+                if (Array.isArray(data?.admins)) activeRoomData.admins = data.admins;
+                if (data?.event) activeRoomData.messages = [...(activeRoomData.messages || []), data.event];
+                renderRoomMembersPanel();
+                renderChat();
+                showToast(`@${username} yönetici yapıldı. Değişiklik oda üyelerine gösterildi.`, 'success');
+            } catch (e) {
+                console.error('Oda yöneticisi atanamadı:', e);
+                showToast(e?.message || 'Kullanıcı yönetici yapılamadı.', 'error');
+            }
         }
 
 
-        // ===================== ODA YOUTUBE =====================
+        // ===================== ODA YOUTUBE =====================        // ===================== ODA YOUTUBE =====================
         let roomYoutubePlayer = null;
         let roomYoutubeReady = false;
         let roomYoutubeCurrentIndex = 0;
@@ -9023,6 +9262,10 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 if (dateKey !== previousDateKey) {
                     chatHtml += `<div class="chat-date-divider"><span>${escapeHTML(formatMessageDate(messageStamp))}</span></div>`;
                     previousDateKey = dateKey;
+                }
+                if (m.systemEvent === true) {
+                    chatHtml += `<div class="room-system-event" role="status"><span><i class="fa-solid fa-circle-info" aria-hidden="true"></i> ${escapeHTML(m.text || 'Oda yönetimi güncellendi.')}</span><time>${escapeHTML(formatMessageClock(messageStamp))}</time></div>`;
+                    return;
                 }
                 const me = m.author === currentUser;
                 const img = isSafeMediaUrl(m.img) ? `<img src="${escapeHTML(m.img)}" class="${m.sticker ? 'chat-sticker' : 'chat-img'}" alt="">` : '';
