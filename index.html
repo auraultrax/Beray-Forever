@@ -1483,6 +1483,26 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
             .msg-fly-ghost { display: none; }
         }
     </style>
+<style id="libertag-community-feed-patch">
+.libertag-plus-supporters{display:flex;flex-direction:column;gap:8px;margin:10px 0 12px;padding:12px 14px;border:1px solid var(--border);border-radius:16px;background:var(--bg-surface)}
+.libertag-plus-supporter-heading{font-size:.83rem;font-weight:800;line-height:1.35;color:var(--text-main)}
+.libertag-plus-supporter-list{display:flex;gap:9px;overflow-x:auto;padding:2px 1px 5px;scrollbar-width:thin}
+.libertag-plus-supporter{flex:0 0 auto;display:flex;align-items:center;gap:8px;min-width:190px;max-width:250px;padding:7px 9px;border:1px solid var(--border);border-radius:13px;background:var(--bg-base)}
+.libertag-plus-supporter-avatar{width:35px;height:35px;min-width:35px;border-radius:50%;overflow:hidden}
+.libertag-plus-supporter-name{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px}
+.libertag-plus-supporter-name strong{font-size:.78rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.libertag-plus-supporter-name span{font-size:.68rem;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.libertag-plus-follow-btn,.post-follow-btn{border:1px solid var(--primary);border-radius:999px;background:transparent;color:var(--primary);font-size:.72rem;font-weight:800;padding:6px 10px;cursor:pointer;white-space:nowrap}
+.libertag-plus-follow-btn.is-following,.post-follow-btn.is-following{background:var(--bg-surface-hover);border-color:var(--border);color:var(--text-muted)}
+.libertag-plus-follow-btn:disabled{opacity:.7;cursor:default}
+.feed-section-heading{margin:18px 0 9px;padding:0 3px;font-size:.88rem;font-weight:900;color:var(--text-main);letter-spacing:.01em}
+.post-follow-btn{margin-right:2px}
+.comment-actions{display:flex;align-items:center;margin:7px 0 9px}
+.comment-like-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:999px;padding:5px 10px;background:var(--bg-surface);color:var(--text-muted);font-size:.74rem;font-weight:700;cursor:pointer}
+.comment-like-btn.liked{border-color:#fb718566;color:#fb7185;background:#fb71851a}
+.comment-like-count{font-variant-numeric:tabular-nums;min-width:10px}
+@media(max-width:600px){.libertag-plus-supporters{padding:10px}.libertag-plus-supporter{min-width:175px}.post-follow-btn{padding:5px 8px;font-size:.68rem}}
+</style>
 </head>
 <body>
 
@@ -1638,6 +1658,7 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
                         <span class="notif-badge-dot" id="notifBadgeDesktopTop">0</span>
                     </div>
                 </div>
+                <div id="libertagPlusSupporters" class="libertag-plus-supporters" aria-live="polite"></div>
                 <div id="auraStatusBar" class="aura-status-bar">
                     <div id="auraStatusCreate" class="aura-status-create" onclick="openStatusCreate()"></div>
                     <div id="auraStatusList" style="display:flex; gap:12px;"></div>
@@ -2433,7 +2454,7 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
         const SUPABASE_URL = "https://zblbsjmtituericpmazj.supabase.co";
         const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_0XUjb6u_goYIjSB6m7vYsQ_hpyI0Az7";
         const SUPABASE_BUCKET = "media";
-        const SUPABASE_VAPID_PUBLIC_KEY = "BHVWWL_nmUDrj4NbkxIoQ3c2ZkF3EmHbfwrMwHRcjxvRzcv9wDi0psKzh64pjfZ7Wm_aHwQViADnJGfg18kv50w";
+        const SUPABASE_VAPID_PUBLIC_KEY = "BPHHP_dn0EyUpUWQX5mAK-Qibx84JFSPizQv3lD4rME83-u-qNnVecc7gVRaSNWddOxD_tfmx1GsCiRjgvXPOrs";
         const REGISTRATION_GATEWAY_URL = "";
         const YOUTUBE_SEARCH_ENDPOINT = `${SUPABASE_URL}/functions/v1/youtube-search`;
         window.supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
@@ -4437,6 +4458,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
         function notifIcon(type) {
             if (type === 'reply') return 'fa-reply';
             if (type === 'comment') return 'fa-comment';
+            if (type === 'comment_like') return 'fa-heart';
             if (type === 'draw') return 'fa-palette';
             if (type === 'room_invite_request') return 'fa-key';
             if (type === 'room_invite') return 'fa-door-open';
@@ -4583,12 +4605,9 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 createdAt: supabaseFieldValue.serverTimestamp(),
                 ...extra
             };
-            const notificationRef = await dataStore.collection('notifications').add(payload);
-            // Önce uygulama içi kaydı tamamla; cihaz push'u ayrı raporlanır ve kayıt kaybolmaz.
-            triggerRemotePush(notificationRef.id).then(result => {
-                if (!result || Number(result.sent || 0) < 1) reportPushDeliveryIssue(result?.reason || 'no-subscriptions');
-            }).catch(error => reportPushDeliveryIssue(error?.message || error));
-            return notificationRef;
+            // Push bildirimi, notifications INSERT tetikleyicisiyle Supabase tarafından gönderilir.
+            // Böylece gönderenin sayfası kapalı olsa da bildirim gönderimi istemciye bağlı kalmaz.
+            return await dataStore.collection('notifications').add(payload);
         }
 
         async function triggerRemotePush(notificationId) {
@@ -4659,6 +4678,19 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 return null;
             }
         }
+        function pushSubscriptionUsesCurrentKey(subscription) {
+            try {
+                const key = subscription?.options?.applicationServerKey;
+                if (!key) return false;
+                const existing = key instanceof ArrayBuffer
+                    ? new Uint8Array(key)
+                    : new Uint8Array(key.buffer, key.byteOffset || 0, key.byteLength);
+                const expected = urlBase64ToUint8Array(SUPABASE_VAPID_PUBLIC_KEY);
+                if (existing.length !== expected.length) return false;
+                for (let i = 0; i < existing.length; i++) if (existing[i] !== expected[i]) return false;
+                return true;
+            } catch (_) { return false; }
+        }
         async function initPushNotifications(requestPermission = false) {
             if (!currentUser || pushInitPromise) return pushInitPromise;
             if (!SUPABASE_VAPID_PUBLIC_KEY || !('serviceWorker' in navigator) || !('Notification' in window) || !('PushManager' in window)) return null;
@@ -4670,8 +4702,23 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                     if (Notification.permission !== 'granted') return null;
                     const registration = await navigator.serviceWorker.ready;
                     try { await registration.update(); } catch (_) {}
-                    const existingSub = await registration.pushManager.getSubscription();
-                    const subscription = existingSub || await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(SUPABASE_VAPID_PUBLIC_KEY) });
+                    let existingSub = await registration.pushManager.getSubscription();
+                    if (existingSub && !pushSubscriptionUsesCurrentKey(existingSub)) {
+                        const oldEndpoint = existingSub.endpoint;
+                        await existingSub.unsubscribe();
+                        existingSub = null;
+                        if (oldEndpoint) {
+                            try {
+                                await dataStore.collection('users').doc(currentUser).collection('pushTokens').doc(hashTokenId(oldEndpoint)).delete();
+                            } catch (cleanupError) {
+                                console.warn('Eski Push aboneliği kaydı temizlenemedi:', cleanupError);
+                            }
+                        }
+                    }
+                    const subscription = existingSub || await registration.pushManager.subscribe({
+                        userVisibleOnly: true,
+                        applicationServerKey: urlBase64ToUint8Array(SUPABASE_VAPID_PUBLIC_KEY)
+                    });
                     const subscriptionJson = subscription.toJSON();
                     const token = subscriptionJson.endpoint;
                     if (!subscriptionJson.keys?.p256dh || !subscriptionJson.keys?.auth || !token) throw new Error('Geçersiz PushSubscription');
@@ -5975,7 +6022,41 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             return following.includes(username);
         }
 
+        function renderPlusSupportersBar() {
+            const wrap = document.getElementById('libertagPlusSupporters');
+            if (!wrap || !currentUser) return;
+            const names = Object.keys(db.users || {})
+                .filter(username => username !== ADMIN_USER && isPlusMember(username))
+                .sort((a, b) => {
+                    const aFollowed = ((db.users[currentUser]?.following) || []).includes(a) ? 1 : 0;
+                    const bFollowed = ((db.users[currentUser]?.following) || []).includes(b) ? 1 : 0;
+                    return aFollowed - bFollowed || a.localeCompare(b, 'tr');
+                });
+            if (!names.length) {
+                wrap.innerHTML = '';
+                return;
+            }
+            const following = new Set(Array.isArray(db.users[currentUser]?.following) ? db.users[currentUser].following : []);
+            wrap.innerHTML = `
+                <div class="libertag-plus-supporter-heading">Bize Destek Veren Plus Üyesi Kullanıcılarımıza Her Daim Teşekkür Ediyoruz</div>
+                <div class="libertag-plus-supporter-list">
+                    ${names.map(username => {
+                        const name = db.users[username]?.displayName || username;
+                        const self = username === currentUser;
+                        const followed = following.has(username);
+                        return `<div class="libertag-plus-supporter">
+                            ${renderUserAvatar(username, 'libertag-plus-supporter-avatar')}
+                            <div class="libertag-plus-supporter-name"><strong>${escapeHTML(name)}</strong><span>@${escapeHTML(username)} ${userBadges(username)}</span></div>
+                            ${self
+                                ? '<button type="button" class="libertag-plus-follow-btn" disabled>Sen</button>'
+                                : `<button type="button" class="libertag-plus-follow-btn ${followed ? 'is-following' : ''}" onclick="toggleFollow(${safeJsArg(username)})">${followed ? 'Takiptesin' : 'Takip et'}</button>`}
+                        </div>`;
+                    }).join('')}
+                </div>`;
+        }
+
         function renderStatusBar() {
+            renderPlusSupportersBar();
             const create = document.getElementById('auraStatusCreate');
             const list = document.getElementById('auraStatusList');
             if (!create || !list) return;
@@ -6568,26 +6649,92 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 seenFeedPostIds.add(key);
                 return true;
             });
-            const basePosts = indexed.filter(x => !(x.post?.isAd === true && x.post?.author === ADMIN_USER && x.post?.pinned !== true))
-                .sort((a, b) => feedRank(b.post) - feedRank(a.post) || (Number(b.post.timestamp)||0) - (Number(a.post.timestamp)||0));
+            const basePosts = indexed.filter(x => !(x.post?.isAd === true && x.post?.author === ADMIN_USER && x.post?.pinned !== true));
+            const shuffleFeedItems = items => {
+                for (let i = items.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [items[i], items[j]] = [items[j], items[i]];
+                }
+                return items;
+            };
+
+            // Sabitlenmiş gönderiler ve LIBERTAG duyuruları önce görünür.
+            const fixedPosts = basePosts
+                .filter(({ post }) => post?.pinned === true || (post?.author === ADMIN_USER && post?.isAd !== true))
+                .sort((a, b) => feedRank(b.post) - feedRank(a.post) || (Number(b.post.timestamp) || 0) - (Number(a.post.timestamp) || 0));
+            const fixedIds = new Set(fixedPosts.map(x => String(x.post?.id)));
+
+            // Takip edilmeyen doğrulanmış veya Plus hesaplardan ilk öneri grubu.
+            const recommendationGroups = new Map();
+            basePosts.forEach(item => {
+                const post = item.post;
+                if (!post?.author || post.author === currentUser || post.author === ADMIN_USER || followingAuthors.has(post.author) || fixedIds.has(String(post.id))) return;
+                const author = db.users[post.author] || {};
+                if (author.verified !== true && !isPlusMember(post.author)) return;
+                if (!recommendationGroups.has(post.author)) recommendationGroups.set(post.author, []);
+                recommendationGroups.get(post.author).push(item);
+            });
+            recommendationGroups.forEach(items => items.sort((a, b) => (Number(b.post.timestamp) || 0) - (Number(a.post.timestamp) || 0)));
+            const recommendationAuthors = shuffleFeedItems(Array.from(recommendationGroups.keys()));
+            const recommendedPosts = [];
+            while (recommendedPosts.length < 6) {
+                let added = false;
+                for (const author of recommendationAuthors) {
+                    const queue = recommendationGroups.get(author) || [];
+                    if (queue.length && recommendedPosts.length < 6) {
+                        recommendedPosts.push(queue.shift());
+                        added = true;
+                    }
+                }
+                if (!added) break;
+            }
+            const recommendedIds = new Set(recommendedPosts.map(x => String(x.post?.id)));
+
+            // Geri kalan gönderiler: takip edilen hesaplar ile keşfedilecek diğer hesaplar
+            // her yenilemede karıştırılır; takip akışı ayrı ve kopuk bir listeye dönüşmez.
+            const mixedPool = basePosts.filter(({ post }) =>
+                !fixedIds.has(String(post?.id)) && !recommendedIds.has(String(post?.id))
+            );
+            const followedPool = shuffleFeedItems(mixedPool.filter(({ post }) => followingAuthors.has(post?.author)));
+            const discoveryPool = shuffleFeedItems(mixedPool.filter(({ post }) => !followingAuthors.has(post?.author)));
+            const mixedPosts = [];
+            let chooseFollowed = followedPool.length > 0;
+            while (followedPool.length || discoveryPool.length) {
+                if (chooseFollowed && followedPool.length) mixedPosts.push(followedPool.shift());
+                else if (discoveryPool.length) mixedPosts.push(discoveryPool.shift());
+                else if (followedPool.length) mixedPosts.push(followedPool.shift());
+                chooseFollowed = !chooseFollowed;
+            }
+
+            const sequence = [
+                ...fixedPosts.map(item => ({ ...item, section: 'priority' })),
+                ...recommendedPosts.map(item => ({ ...item, section: 'recommended' })),
+                ...mixedPosts.map(item => ({ ...item, section: 'mixed' }))
+            ];
             const reservedAd = await reserveAdForCurrentViewer();
             if (renderVersion !== feedRenderVersion) return;
             const orderedPosts = [];
             let feedHtml = '';
             let insertedAd = false;
             let normalUserCount = 0;
-            for (const item of basePosts) {
+            const adThreshold = Math.min(4, Math.max(1, Math.floor(basePosts.length / 3)));
+            sequence.forEach(item => {
                 orderedPosts.push(item);
                 if (item.post?.author !== ADMIN_USER) normalUserCount++;
-                // Sabit reklam slotu; gösterilip gösterilmeyeceğini kampanyanın günlük kotası belirler.
-                if (reservedAd && !insertedAd && normalUserCount >= Math.min(4, Math.max(1, Math.floor(basePosts.length / 3)))) {
-                    orderedPosts.push({ post: reservedAd, pIndex: db.posts.indexOf(reservedAd) });
+                if (reservedAd && !insertedAd && normalUserCount >= adThreshold) {
+                    orderedPosts.push({ post: reservedAd, pIndex: db.posts.indexOf(reservedAd), section: 'ad' });
                     insertedAd = true;
                 }
-            }
-            if (reservedAd && !insertedAd) orderedPosts.push({ post: reservedAd, pIndex: db.posts.indexOf(reservedAd) });
+            });
+            if (reservedAd && !insertedAd) orderedPosts.push({ post: reservedAd, pIndex: db.posts.indexOf(reservedAd), section: 'ad' });
 
-            orderedPosts.forEach(({ post, pIndex }) => {
+            let lastFeedSection = '';
+            orderedPosts.forEach(({ post, pIndex, section }) => {
+                if (section && section !== 'ad' && section !== lastFeedSection) {
+                    lastFeedSection = section;
+                    if (section === 'recommended') feedHtml += '<div class="feed-section-heading">Senin İçin Önerilenler</div>';
+                    if (section === 'mixed') feedHtml += '<div class="feed-section-heading">Takip Ettiklerin ve Diğer Gönderiler</div>';
+                }
                 const uData = db.users[post.author];
                 const visibleAuthor = escapeHTML(post.author === ADMIN_USER ? 'LIBERTAG' : (uData?.displayName || 'Kullanıcı'));
                 
@@ -6620,10 +6767,19 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                             repliesHtml += `<div class="reply-container"><span style="font-weight:700;">${replyAuthorName} ${userBadges(r.author)}:</span> <span class="comment-text">${escapeHTML(r.text)}</span></div>`;
                         });
                         const commentAuthorName = escapeHTML(userDisplayName(c.author));
+                        const commentLikedBy = Array.isArray(c.likedBy) ? c.likedBy : [];
+                        const commentHasLiked = commentLikedBy.includes(currentUser);
                         commentsHtml += `
                             <div class="comment-box">
                                 <div class="comment-header">${commentAuthorName} ${userBadges(c.author)}</div>
                                 <div class="comment-text">${escapeHTML(c.text)}</div>
+                                <div class="comment-actions">
+                                    <button type="button" class="comment-like-btn ${commentHasLiked ? 'liked' : ''}" onclick="toggleCommentLike(${safeJsArg(post.id)}, ${cIndex})" aria-label="Yorumu beğen">
+                                        <i class="fa-${commentHasLiked ? 'solid' : 'regular'} fa-heart"></i>
+                                        <span>${commentHasLiked ? 'Beğendin' : 'Beğen'}</span>
+                                        <span class="comment-like-count">${commentLikedBy.length}</span>
+                                    </button>
+                                </div>
                                 ${repliesHtml}
                                 <div class="comment-input-row">
                                     <input type="text" id="replyInp_${pIndex}_${cIndex}" class="input-box" placeholder="Yanıtla...">
@@ -6646,6 +6802,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                                 </div>
                             </div>
                             <div style="display:flex;align-items:center;gap:8px;">
+                                ${post.author !== currentUser && post.author !== ADMIN_USER ? `<button type="button" class="post-follow-btn ${followingAuthors.has(post.author) ? 'is-following' : ''}" onclick="toggleFollow(${safeJsArg(post.author)})">${followingAuthors.has(post.author) ? 'Takiptesin' : 'Takip et'}</button>` : ''}
                                 <button class="btn-vote" onclick="voteUser(${safeJsArg(post.author)})">Oy Ver <i class="fa-solid fa-caret-up"></i></button>
                                 ${currentUser === ADMIN_USER
                                     ? `<div class="post-menu-wrap"><button class="post-menu-btn" onclick="togglePostMenu(${safeJsArg(post.id)})"><i class="fa-solid fa-ellipsis"></i></button><div class="post-menu" id="postMenu_${post.id}"><button onclick="togglePinPost(${safeJsArg(post.id)})"><i class="fa-solid fa-thumbtack"></i> ${post.pinned ? 'Sabitlemeyi Kaldır' : 'Gönderiyi Sabitle'}</button><button onclick="togglePostAd(${safeJsArg(post.id)})"><i class="fa-solid fa-bullhorn"></i> ${post.isAd ? 'Reklam İşaretini Kaldır' : 'Reklam Olarak İşaretle'}</button><button onclick="togglePostOffline(${safeJsArg(post.id)})"><i class="fa-solid fa-cloud-arrow-down"></i> ${post.offlineAvailable ? 'Çevrimdışını Kaldır' : 'Çevrimdışına Gönder'}</button><button class="danger" onclick="deletePost(${safeJsArg(post.id)})"><i class="fa-solid fa-trash"></i> Gönderiyi Sil</button><button class="danger" onclick="banPostAuthor(${safeJsArg(post.author)})"><i class="fa-solid fa-ban"></i> Kullanıcıyı Banla</button></div></div>`
@@ -6829,6 +6986,29 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             if (repliedTo && repliedTo !== currentUser) {
                 const authorName = db.users[currentUser]?.displayName || currentUser;
                 sendNotification(repliedTo, 'reply', `${authorName} yorumuna yanıt verdi: "${val.slice(0, 60)}"`, { postId: post.id });
+            }
+        }
+
+        async function toggleCommentLike(postId, commentIndex) {
+            if (!currentUser) return showToast('Yorum beğenmek için giriş yapmalısın.', 'error');
+            const post = db.posts.find(item => String(item.id) === String(postId));
+            const comment = post?.comments?.[commentIndex];
+            if (!post || !comment) return showToast('Yorum bulunamadı.', 'error');
+            try {
+                const { data, error } = await supabaseClient.rpc('aurax_toggle_comment_like', {
+                    p_post_id: String(postId),
+                    p_comment_index: Number(commentIndex)
+                });
+                if (error) throw error;
+                if (post.comments?.[commentIndex]) post.comments[commentIndex].likedBy = Array.isArray(data?.likedBy) ? data.likedBy : [];
+                loadFeed();
+                if (data?.liked === true && comment.author && comment.author !== currentUser) {
+                    const actor = db.users[currentUser]?.displayName || currentUser;
+                    sendNotification(comment.author, 'comment_like', `${actor} yorumunu beğendi.`, { postId: String(postId), commentIndex: Number(commentIndex) });
+                }
+            } catch (e) {
+                console.error('Yorum beğenilemedi:', e);
+                showToast('Yorum beğenilemedi: ' + (e.message || e.code || 'Bilinmeyen hata'), 'error');
             }
         }
 
