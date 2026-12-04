@@ -1301,8 +1301,6 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
         .rt-swatch.active { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(255,255,255,.35) inset; }
         .rt-note { margin-top: 12px; font-size: .75rem; color: var(--text-muted); line-height: 1.45; }
 
-        .sysadmin-card { margin-top: 18px; padding: 16px; border: 1px solid var(--border); border-radius: 16px; background: var(--bg-surface); }
-        .sysadmin-card input { margin-bottom: 8px; }
         .plus-diamond-badge { color:#7dd3fc; font-size:.90em; margin-left:3px; filter:drop-shadow(0 0 5px rgba(56,189,248,.6)); vertical-align:super; line-height:1; }
         .forever-plus-admin-card,.forever-plus-profile-card { border:1px solid rgba(167,139,250,.42); border-radius:18px; padding:16px; background:linear-gradient(135deg,rgba(124,58,237,.16),rgba(14,165,233,.09)); margin:18px 0 24px; }
         .forever-plus-admin-heading,.forever-plus-profile-card { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
@@ -8765,7 +8763,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             if (!grid || !tabs) return;
             if (!isPlusMember()) {
                 tabs.innerHTML = '';
-                grid.innerHTML = `<div class="official-sticker-locked"><i class="fa-solid fa-lock"></i><strong>160 özgün animasyonlu çıkartma LIBERTAG Plus’a özel</strong><span>Plus üyeliğiyle tüm kategorileri WhatsApp tarzı animasyonlu çıkartmalar gibi odalarda gönderebilirsin.</span><a href="${FOREVER_PLUS_URL}" target="_blank" rel="noopener noreferrer">Plus başvurusuna git</a></div>`;
+                grid.innerHTML = `<div class="official-sticker-locked"><i class="fa-solid fa-lock"></i><strong>160 özgün animasyonlu çıkartma LIBERTAG Plus’a özel</strong><span>Plus üyeliğiyle tüm kategorileri WhatsApp tarzı animasyonlu çıkartmalar gibi odalarda gönderebilirsin.</span><button type="button" onclick="openMembershipApplication('plus')">Plus başvurusu yap</button></div>`;
                 if (hint) hint.textContent = 'LIBERTAG Animasyon Paketi · 160 özgün SVG animasyonu';
                 return;
             }
