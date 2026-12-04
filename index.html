@@ -4761,8 +4761,8 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             const title = n.title || 'LIBERTAG';
             const opts = {
                 body: n.text || n.body || 'Yeni bildirim',
-                icon: './icons/forever-violet-192.png',
-                badge: './icons/forever-violet-192.png',
+                icon: './icons/libertag-violet-192.png',
+                badge: './icons/libertag-violet-192.png',
                 tag: `aurax-${n.id || n.type || Date.now()}`,
                 renotify: true,
                 data: { roomId: n.roomId || null }
@@ -4961,7 +4961,8 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute('href', appleTouchIcon);
             // Manifest adresi hep ./manifest.json kalır; içeriğini service worker (sw.js) seçilen simgeye göre üretir.
             // Seçimi cache'e yazıyoruz ki bir sonraki açılışta uygulama giriş beklemeden doğru simgeyi görsün.
-            document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#8b5cf6');
+            const themeColor = ({violet:'#8b5cf6',emerald:'#10b981',ocean:'#0ea5e9',rose:'#ec4899',sunset:'#f97316',amber:'#f59e0b',ice:'#93c5fd',midnight:'#334155',ruby:'#e11d48',sapphire:'#2563eb',aurora:'#22d3ee',coral:'#fb7185',mint:'#34d399',onyx:'#52525b',pearl:'#e2e8f0',gold:'#d4a017'})[chosen.id] || '#8b5cf6';
+            document.querySelector('meta[name="theme-color"]')?.setAttribute('content', themeColor);
             document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute('content', 'LIBERTAG');
             // Kullanıcı verisi henüz yüklenmediyse (veya giriş yoksa) varsayılan 'violet' ile önceki seçimin
             // üzerine yazmayız; yalnızca kullanıcının gerçek tercihi biliniyorken kaydederiz.
