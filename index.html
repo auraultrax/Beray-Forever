@@ -1819,13 +1819,6 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
                         <button type="button" class="btn btn-danger" onclick="openAdminRoomsPage()"><i class="fa-solid fa-door-open"></i> Odaları Gör</button>
                         <button type="button" class="btn" onclick="openAdminSupportPanel()"><i class="fa-solid fa-headset"></i> Canlı Yardım Paneli</button>
                     </div>
-                    <div class="sysadmin-card">
-                        <div style="font-weight:800;margin-bottom:6px;"><i class="fa-solid fa-user-shield"></i> Sistem Yöneticisi Kaydı</div>
-                        <div style="font-size:.8rem;color:var(--text-muted);margin-bottom:10px;line-height:1.45;">Kullanıcı adını ve 6 haneli bir kod girin. Bu kişi giriş yaparken şifresinden sonra bu kodu girmek zorunda kalır. A_UR_A_XX bu şekilde kaydedilemez.</div>
-                        <input id="sysAdminUsernameInput" class="input-box" type="text" maxlength="40" autocomplete="off" placeholder="Kullanıcı adı">
-                        <input id="sysAdminCodeInput" class="input-box" type="text" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="6 haneli kod">
-                        <button type="button" class="btn" style="width:100%;" onclick="registerSystemAdmin()"><i class="fa-solid fa-user-plus"></i> Sistem Yöneticisi Olarak Kaydet</button>
-                    </div>
                     <div class="stat-cards">
                         <div class="stat-card">
                             <i class="fa-solid fa-user-slash"></i>
@@ -1862,6 +1855,11 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
                     </div>
                     
 
+
+                    <div class="forever-plus-admin-card" id="adminMembershipApplicationsPanel">
+                        <div class="forever-plus-admin-heading"><div><strong><i class="fa-solid fa-inbox"></i> Mavi Tik / Plus Başvuruları</strong><small>Kullanıcıların uygulama içinden gönderdiği başvurular burada incelenir.</small></div><button type="button" class="btn btn-outline" style="width:auto;" onclick="renderAdminMembershipApplications()"><i class="fa-solid fa-rotate"></i> Yenile</button></div>
+                        <div id="adminMembershipApplications"><div class="forever-plus-empty">Başvurular yükleniyor…</div></div>
+                    </div>
 
                     <!-- MAVİ TİK / SARI YILDIZ (sadece A_UR_A_XX görür) -->
                     <div style="background:var(--bg-surface); border:1px solid var(--border); padding:20px; border-radius:16px; margin-bottom:24px;">
@@ -1971,6 +1969,19 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
         <a class="mobile-nav-item" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i></a>
     </div>
 
+    <div id="membershipApplicationOverlay" style="display:none;position:fixed;inset:0;z-index:100010;background:rgba(0,0,0,.76);align-items:center;justify-content:center;padding:16px;">
+        <div style="width:100%;max-width:480px;max-height:90vh;overflow:auto;background:var(--bg-surface);border:1px solid var(--border);border-radius:20px;padding:20px;box-shadow:0 18px 50px rgba(0,0,0,.5);">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px;"><h2 id="membershipApplicationTitle" style="font-size:1.1rem;margin:0;">Başvuru</h2><button type="button" class="btn btn-outline" style="width:auto;padding:7px 10px;" onclick="closeMembershipApplication()" aria-label="Kapat"><i class="fa-solid fa-xmark"></i></button></div>
+            <p id="membershipApplicationHint" style="font-size:.84rem;line-height:1.5;color:var(--text-muted);margin:0 0 14px;"></p>
+            <label for="membershipApplicationReason" style="display:block;font-size:.82rem;margin-bottom:6px;">Başvuru açıklaması</label>
+            <textarea id="membershipApplicationReason" class="input-box" maxlength="1000" rows="5" placeholder="Başvurunu neden yaptığını açıkla (en az 30 karakter)."></textarea>
+            <label for="membershipApplicationUrl" style="display:block;font-size:.82rem;margin:8px 0 6px;">İnceleme bağlantısı (isteğe bağlı)</label>
+            <input id="membershipApplicationUrl" class="input-box" type="url" maxlength="1000" placeholder="https://..." autocomplete="url">
+            <div id="membershipApplicationFeedback" style="min-height:18px;color:var(--text-muted);font-size:.8rem;margin:4px 0 10px;" aria-live="polite"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="btn" style="flex:1;" onclick="submitMembershipApplication()"><i class="fa-solid fa-paper-plane"></i> Başvuruyu Gönder</button><button type="button" class="btn btn-outline" style="width:auto;" onclick="closeMembershipApplication()">Vazgeç</button></div>
+        </div>
+    </div>
+
     <!-- ACTION SHEET (UZUN BASMA MENÜSÜ) -->
     <div id="actionSheetOverlay" onclick="if(event.target===this) closeActionSheet()">
         <div id="actionSheet">
@@ -2045,7 +2056,8 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
                 <section class="forever-plus-profile-card" aria-label="LIBERTAG Plus">
                     <div class="forever-plus-profile-copy"><div class="forever-plus-profile-title"><i class="fa-solid fa-gem"></i> LIBERTAG Plus</div><div id="profilePlusStatus" class="forever-plus-profile-sub">Özel özellikleri keşfet.</div></div>
                     <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;">
-                        <a id="profilePlusApply" class="btn forever-plus-apply-btn" href="https://sites.google.com/view/forever-super-plus/ana-sayfa" target="_blank" rel="noopener noreferrer">Plus Üyesi Ol <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                        <button type="button" id="profilePlusApply" class="btn forever-plus-apply-btn" onclick="openMembershipApplication('plus')"><i class="fa-solid fa-gem"></i> Plus Başvurusu</button>
+                        <button type="button" id="profileVerifiedApply" class="btn btn-outline" style="width:auto;padding:9px 12px;" onclick="openMembershipApplication('verified')"><i class="fa-solid fa-circle-check"></i> Mavi Tik Başvurusu</button>
                         <button type="button" class="btn btn-outline" style="width:auto;padding:9px 12px;" onclick="openMyReferralCode()"><i class="fa-solid fa-user-plus"></i> Arkadaşını Davet Et</button>
                     </div>
                     <div id="libertagAppIconPicker" class="libertag-app-icon-picker" style="display:none;"><div class="libertag-app-icon-label">Uygulama simgeni seç</div><div id="libertagAppIconChoices" class="libertag-app-icon-choices"></div></div>
@@ -4955,7 +4967,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             const chosen = LIBERTAG_APP_ICONS.find(x => x.id === preset) || LIBERTAG_APP_ICONS[0];
             const revision = 'libertag-icons-1';
             const iconSvg = `./icons/${chosen.file}.svg?v=${revision}`;
-            const appleTouchIcon = `./icons/forever-${chosen.id}-192.png?v=${revision}`; // iOS ana ekran kısayolları için mevcut PNG varyantını koru.
+            const appleTouchIcon = `./icons/libertag-violet-192.png?v=${revision}`; // iOS ana ekranında Libertag PNG simgesi kullanılır.
             document.querySelector('link[rel="icon"]')?.setAttribute('href', iconSvg);
             document.querySelector('link[rel="shortcut icon"]')?.setAttribute('href', iconSvg);
             document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute('href', appleTouchIcon);
@@ -4974,7 +4986,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
         async function rememberLibertagAppIconPreset(id) {
             try {
                 if (!('caches' in window)) return;
-                const cache = await caches.open('forever-prefs');
+                const cache = await caches.open('libertag-prefs');
                 await cache.put('./__app-icon-preset', new Response(String(id), { headers: { 'Content-Type': 'text/plain' } }));
             } catch (e) { console.warn('Simge tercihi kaydedilemedi:', e); }
         }
