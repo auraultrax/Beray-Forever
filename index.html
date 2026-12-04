@@ -5183,6 +5183,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
         // Yayımlanan başvuru aydınlatma metni Supabase Table Editor'daki sürüm tablosundan yüklenir.
         let activeApplicationPrivacyNotice = null;
         let activeApplicationPrivacyAckId = null;
+        let membershipApplicationModalGeneration = 0;
 
         async function loadActiveApplicationPrivacyNotice() {
             await backendReady;
@@ -5226,7 +5227,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             const ready = isLibertagApplicationPrivacyReady();
             const checked = !!document.getElementById('membershipApplicationKvkkCheck')?.checked;
             if (status) status.textContent = ready
-                ? 'Aydınlatma metni Supabase’den yüklendi. Okuduğunu işaretlediğinde metnin sürümü, tam içeriği, SHA-256 özeti ve onay zamanı başvuru kaydına eklenir.'
+                ? 'Aydınlatma metni Supabase’den yüklendi. Kutucuğu işaretlediğinde okuma bildirimin ayrı bir Supabase kaydına hemen yazılır.'
                 : 'Başvuru gönderimi kapalı. Yönetim, gerçek veri sorumlusu bilgilerini ve yurt dışı aktarım koşullarını içeren Türkçe metni Supabase Table Editor üzerinden yayımlamalıdır.';
             if (submit) submit.disabled = !ready || !checked || !activeApplicationPrivacyAckId;
             return {
@@ -5246,12 +5247,15 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 await updateMembershipApplicationPrivacyUI();
                 return;
             }
+            const generation = membershipApplicationModalGeneration;
+            const acknowledgementApplicationType = activeMembershipApplicationType;
             const noticeState = await updateMembershipApplicationPrivacyUI();
             if (!noticeState.ready) {
                 checkbox.checked = false;
                 await updateMembershipApplicationPrivacyUI();
                 return;
             }
+            checkbox.disabled = true;
             try {
                 if (status) status.textContent = 'Okuma bildirimin Supabase’e kaydediliyor…';
                 const noticeHash = await getApplicationNoticeSha256(noticeState.notice);
@@ -5261,7 +5265,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                     .insert({
                         auth_uid: authService.currentUser.id,
                         username: currentUser,
-                        application_type: activeMembershipApplicationType,
+                        application_type: acknowledgementApplicationType,
                         notice_version: noticeState.version,
                         notice_text: noticeState.notice,
                         notice_hash: noticeHash
@@ -5269,16 +5273,23 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                     .select('id')
                     .single();
                 if (error) throw error;
-                if (!data?.id) throw new Error('Onay kaydı Supabase tarafından doğrulanamadı.');
+                if (!data?.id) throw new Error('Okuma bildirimi Supabase tarafından doğrulanamadı.');
+                if (generation !== membershipApplicationModalGeneration
+                    || acknowledgementApplicationType !== activeMembershipApplicationType
+                    || !checkbox.checked) return;
                 activeApplicationPrivacyAckId = data.id;
                 if (status) status.textContent = 'KVKK Aydınlatma Metni’ni okuduğuna ilişkin bildirim Supabase’e kaydedildi. Bu kayıt tek başına açık rıza değildir.';
                 if (submit) submit.disabled = false;
             } catch (error) {
                 console.error('KVKK okuma bildirimi kaydedilemedi:', error);
-                checkbox.checked = false;
-                activeApplicationPrivacyAckId = null;
-                await updateMembershipApplicationPrivacyUI();
-                showToast('KVKK okuma bildirimi Supabase’e kaydedilemedi. Başvurun gönderilemez.', 'error');
+                if (generation === membershipApplicationModalGeneration) {
+                    checkbox.checked = false;
+                    activeApplicationPrivacyAckId = null;
+                    await updateMembershipApplicationPrivacyUI();
+                    showToast('KVKK okuma bildirimi Supabase’e kaydedilemedi. Başvurun gönderilemez.', 'error');
+                }
+            } finally {
+                checkbox.disabled = false;
             }
         }
 
@@ -5318,6 +5329,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             if (!currentUser || !authService.currentUser?.id) return showToast('Başvuru göndermek için giriş yapmalısın.', 'error');
             if (!['plus', 'verified'].includes(type)) return;
             activeMembershipApplicationType = type;
+            membershipApplicationModalGeneration += 1;
             const plus = type === 'plus';
             const title = document.getElementById('membershipApplicationTitle');
             const hint = document.getElementById('membershipApplicationHint');
@@ -5354,6 +5366,8 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             const overlay = document.getElementById('membershipApplicationOverlay');
             if (overlay) overlay.style.display = 'none';
             activeMembershipApplicationType = null;
+            activeApplicationPrivacyAckId = null;
+            membershipApplicationModalGeneration += 1;
         }
 
         async function submitMembershipApplication() {
