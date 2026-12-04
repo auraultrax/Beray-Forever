@@ -3347,8 +3347,7 @@ as $$
   );
 $$;
 
-revoke all on function public.aurax_status_actor_is_plus(uuid) from public, anon;
-grant execute on function public.aurax_status_actor_is_plus(uuid) to authenticated;
+revoke all on function public.aurax_status_actor_is_plus(uuid) from public, anon, authenticated;
 
 create or replace function public.aurax_toggle_status_special_heart(p_status_owner text)
 returns jsonb
