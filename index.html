@@ -2502,7 +2502,7 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
         // OAuth dönüşü farklı alan adından gelebilir; Supabase URL hash'ini işlemeden önce kaydı yakala.
         const LIBERTAG_INITIAL_OAUTH_CALLBACK = (() => {
             try {
-                const params = new URLSearchParams((location.hash || '').replace(/^#/, '') + '&' + (location.search || '').replace(/^\\?/, ''));
+                const params = new URLSearchParams((location.hash || '').replace(/^#/, '') + '&' + (location.search || '').replace(/^\?/, ''));
                 return params.has('access_token') || params.has('code');
             } catch (_) { return false; }
         })();
@@ -2745,7 +2745,7 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
             setRegisterVisible('authBtn', !register || (isStep(4) && !!pendingGoogleUser), '');
             setRegisterVisible('forgotPasswordBtn', !register, 'block');
             document.getElementById('authBtn').innerText = register ? 'Kayıt Ol' : 'Giriş Yap';
-            setRegisterVisible('googleStatus', !!pendingGoogleUser && (!register || isStep(4)), 'block');
+            setRegisterVisible('googleStatus', !!pendingGoogleUser && register, 'block');
             if (pendingGoogleUser) document.getElementById('googleStatus').innerText = `${oauthProviderLabel(pendingGoogleUser.app_metadata?.provider)} hesabı seçildi: ${pendingGoogleUser.email || 'hesap'}`;
         }
 
@@ -4885,7 +4885,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                         history.replaceState(null, '', location.pathname);
                     }
                 } catch (_) {}
-                const callbackParams = new URLSearchParams((location.hash || '').replace(/^#/, '') + '&' + (location.search || '').replace(/^\\?/, ''));
+                const callbackParams = new URLSearchParams((location.hash || '').replace(/^#/, '') + '&' + (location.search || '').replace(/^\?/, ''));
                 const oauthCallbackDetected = LIBERTAG_INITIAL_OAUTH_CALLBACK || callbackParams.has('access_token') || callbackParams.has('code');
                 await authService.refresh();
                 const authUser = authService.currentUser;
