@@ -1838,11 +1838,11 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
                         <input id="adminPlusUsername" class="input-box" type="text" maxlength="40" autocomplete="off" placeholder="Üye kullanıcı adı">
                         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
                             <select id="adminPlusDurationUnit" class="input-box" style="margin-bottom:0;" aria-label="Plus süre birimi" onchange="updateAdminPlusDurationInput()">
-                                <option value="days">Gün</option><option value="months">Ay</option>
+                                <option value="days">Gün</option><option value="months">Ay</option><option value="years">Yıl</option>
                             </select>
-                            <input id="adminPlusDurationValue" class="input-box" type="number" min="1" max="30" step="1" value="7" style="margin-bottom:0;" aria-label="Plus süresi">
+                            <input id="adminPlusDurationValue" class="input-box" type="number" min="1" max="365" step="1" value="7" style="margin-bottom:0;" aria-label="Plus süresi">
                         </div>
-                        <div class="forever-plus-feedback">Gün: 1–30 · Ay: 1–12</div>
+                        <div class="forever-plus-feedback">Gün: 1–365 · Ay: 1–120 · Yıl: 1–10</div>
                         <div class="forever-plus-admin-actions">
                             <button type="button" class="btn" onclick="setPlusMembership(true)"><i class="fa-solid fa-gem"></i> Plus Üyesi Yap</button>
                             <button type="button" class="btn btn-outline" onclick="setPlusMembership(false)"><i class="fa-solid fa-xmark"></i> Plus Üyeliğini Kaldır</button>
@@ -1968,15 +1968,50 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
     </div>
 
     <div id="membershipApplicationOverlay" style="display:none;position:fixed;inset:0;z-index:100010;background:rgba(0,0,0,.76);align-items:center;justify-content:center;padding:16px;">
-        <div style="width:100%;max-width:480px;max-height:90vh;overflow:auto;background:var(--bg-surface);border:1px solid var(--border);border-radius:20px;padding:20px;box-shadow:0 18px 50px rgba(0,0,0,.5);">
+        <div style="width:100%;max-width:520px;max-height:92vh;overflow:auto;background:var(--bg-surface);border:1px solid var(--border);border-radius:20px;padding:20px;box-shadow:0 18px 50px rgba(0,0,0,.5);">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px;"><h2 id="membershipApplicationTitle" style="font-size:1.1rem;margin:0;">Başvuru</h2><button type="button" class="btn btn-outline" style="width:auto;padding:7px 10px;" onclick="closeMembershipApplication()" aria-label="Kapat"><i class="fa-solid fa-xmark"></i></button></div>
             <p id="membershipApplicationHint" style="font-size:.84rem;line-height:1.5;color:var(--text-muted);margin:0 0 14px;"></p>
-            <label for="membershipApplicationReason" style="display:block;font-size:.82rem;margin-bottom:6px;">Başvuru açıklaması</label>
-            <textarea id="membershipApplicationReason" class="input-box" maxlength="1000" rows="5" placeholder="Başvuru açıklaması"></textarea>
-            <label for="membershipApplicationUrl" style="display:block;font-size:.82rem;margin:8px 0 6px;">İnceleme bağlantısı (isteğe bağlı)</label>
-            <input id="membershipApplicationUrl" class="input-box" type="url" maxlength="1000" placeholder="https://..." autocomplete="url">
+
+            <div id="membershipApplicationVerificationFields" style="display:none;">
+                <label for="membershipApplicationCategory" style="display:block;font-size:.82rem;margin:10px 0 6px;">Başvuru kategorisi <span aria-hidden="true">*</span></label>
+                <select id="membershipApplicationCategory" class="input-box" onchange="updateMembershipApplicationCategory()">
+                    <option value="">Kategori seç</option>
+                    <option value="content_creator">İçerik üreticisi</option>
+                    <option value="public_figure">Kamuya açık kişi</option>
+                    <option value="artist_athlete">Sanatçı / sporcu</option>
+                    <option value="company_brand">Şirket / marka</option>
+                    <option value="institution">Kurum / kuruluş</option>
+                </select>
+
+                <label for="membershipVerificationName" style="display:block;font-size:.82rem;margin:8px 0 6px;">Doğrulanacak kişi, marka veya kurumun bilinen adı <span aria-hidden="true">*</span></label>
+                <input id="membershipVerificationName" class="input-box" type="text" maxlength="120" placeholder="Kamuya açık bilinen ad">
+
+                <label for="membershipOfficialWebsite" style="display:block;font-size:.82rem;margin:8px 0 6px;">Resmî internet sitesi (varsa)</label>
+                <input id="membershipOfficialWebsite" class="input-box" type="url" maxlength="500" placeholder="https://..." autocomplete="url">
+
+                <label for="membershipOfficialSocial" style="display:block;font-size:.82rem;margin:8px 0 6px;">Resmî sosyal profil bağlantısı <span aria-hidden="true">*</span></label>
+                <input id="membershipOfficialSocial" class="input-box" type="url" maxlength="500" placeholder="https://..." autocomplete="url">
+
+                <div id="membershipInstitutionAuthorizationWrap" style="display:none;">
+                    <label for="membershipInstitutionAuthorization" style="display:block;font-size:.82rem;margin:8px 0 6px;">Kurumu temsil yetkisini gösteren resmî bağlantı <span aria-hidden="true">*</span></label>
+                    <input id="membershipInstitutionAuthorization" class="input-box" type="url" maxlength="500" placeholder="https://..." autocomplete="url">
+                </div>
+            </div>
+
+            <label for="membershipApplicationReason" id="membershipApplicationReasonLabel" style="display:block;font-size:.82rem;margin:10px 0 6px;">Başvuru açıklaması</label>
+            <textarea id="membershipApplicationReason" class="input-box" maxlength="1000" rows="4" placeholder="Başvuru açıklaması"></textarea>
+
+            <details id="membershipApplicationPrivacyDetails" style="margin:12px 0;padding:11px 12px;border:1px solid var(--border);border-radius:12px;">
+                <summary style="cursor:pointer;font-weight:700;font-size:.86rem;">Gizlilik ve KVKK Aydınlatma Metnini oku</summary>
+                <pre id="membershipApplicationPrivacyText" style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:.78rem;line-height:1.5;margin:10px 0 0;color:var(--text-muted);"></pre>
+            </details>
+            <label style="display:flex;align-items:flex-start;gap:9px;font-size:.82rem;line-height:1.45;margin:10px 0;">
+                <input id="membershipApplicationKvkkCheck" type="checkbox" style="margin-top:3px;flex:0 0 auto;">
+                <span>KVKK Aydınlatma Metni'ni okudum. <strong>(Zorunlu)</strong></span>
+            </label>
+            <div id="membershipApplicationPrivacyStatus" style="font-size:.78rem;line-height:1.45;color:var(--text-muted);margin:6px 0 10px;" aria-live="polite"></div>
             <div id="membershipApplicationFeedback" style="min-height:18px;color:var(--text-muted);font-size:.8rem;margin:4px 0 10px;" aria-live="polite"></div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="btn" style="flex:1;" onclick="submitMembershipApplication()"><i class="fa-solid fa-paper-plane"></i> Başvuruyu Gönder</button><button type="button" class="btn btn-outline" style="width:auto;" onclick="closeMembershipApplication()">Vazgeç</button></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" id="membershipApplicationSubmit" class="btn" style="flex:1;" onclick="submitMembershipApplication()"><i class="fa-solid fa-paper-plane"></i> Başvuruyu Gönder</button><button type="button" class="btn btn-outline" style="width:auto;" onclick="closeMembershipApplication()">Vazgeç</button></div>
         </div>
     </div>
 
@@ -4979,9 +5014,31 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             const expiresAt = Number(user.plusUntil);
             return Number.isFinite(expiresAt) && expiresAt > Date.now();
         }
+        function isVerifiedUser(username = currentUser) {
+            if (!username) return false;
+            const user = db.users?.[username] || {};
+            if (user.verified !== true) return false;
+            const rawExpiry = user.verifiedUntil;
+            if (rawExpiry === undefined || rawExpiry === null || rawExpiry === '') return true;
+            const expiresAt = typeof rawExpiry === 'number' ? rawExpiry : (Number(rawExpiry) || Date.parse(rawExpiry));
+            return Number.isFinite(expiresAt) && expiresAt > Date.now();
+        }
+        let verifiedExpiryRefreshTimer = null;
+        function scheduleVerifiedExpiryRefresh() {
+            if (verifiedExpiryRefreshTimer) { clearTimeout(verifiedExpiryRefreshTimer); verifiedExpiryRefreshTimer = null; }
+            const rawExpiry = db.users?.[currentUser]?.verifiedUntil;
+            const expiresAt = typeof rawExpiry === 'number' ? rawExpiry : (Number(rawExpiry) || Date.parse(rawExpiry));
+            if (!currentUser || !Number.isFinite(expiresAt) || expiresAt <= Date.now()) return;
+            verifiedExpiryRefreshTimer = setTimeout(() => {
+                if (Date.now() < expiresAt) return scheduleVerifiedExpiryRefresh();
+                renderPlusProfileControls();
+                loadFeed();
+            }, Math.min(expiresAt - Date.now() + 150, 2147483647));
+        }
         let plusExpiryRefreshTimer = null;
         function schedulePlusExpiryRefresh() {
             if (plusExpiryRefreshTimer) { clearTimeout(plusExpiryRefreshTimer); plusExpiryRefreshTimer = null; }
+            scheduleVerifiedExpiryRefresh();
             const expiresAt = Number(db.users?.[currentUser]?.plusUntil || 0);
             if (!currentUser || !Number.isFinite(expiresAt) || expiresAt <= Date.now()) return;
             plusExpiryRefreshTimer = setTimeout(() => {
@@ -5067,7 +5124,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             const ownExpiryText = ownPlusUntil > 0 ? ' · Bitiş: ' + new Date(ownPlusUntil).toLocaleString('tr-TR') : '';
             if (status) status.textContent = member ? 'LIBERTAG Plus üyeliğin etkin. Yeni simge ailesinden 16 renk temasından birini seç.' + ownExpiryText : 'Özel özellikler ve üyelik başvurusu.';
             if (applyButton) applyButton.style.display = member ? 'none' : '';
-            if (verifiedApplyButton) verifiedApplyButton.style.display = db.users?.[currentUser]?.verified === true ? 'none' : '';
+            if (verifiedApplyButton) verifiedApplyButton.style.display = isVerifiedUser() ? 'none' : '';
             if (picker) picker.style.display = member ? '' : 'none';
             const selected = db.users?.[currentUser]?.appIconPreset || 'violet';
             applyLibertagAppIcon(member ? selected : 'violet');
@@ -5085,7 +5142,8 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             const durationValue = Number(durationInput?.value || 7);
             if (!username) return showToast('Bir kullanıcı adı gir.', 'error');
             if (username.toLowerCase() === ADMIN_USER.toLowerCase()) return showToast('Yönetici hesabına Plus üyeliği atanamaz.', 'error');
-            if (enabled && (!Number.isInteger(durationValue) || (durationUnit === 'days' && (durationValue < 1 || durationValue > 30)) || (durationUnit === 'months' && (durationValue < 1 || durationValue > 12)))) return showToast('Süre 1–30 gün veya 1–12 ay olmalıdır.', 'error');
+            const durationLimits = { days: 365, months: 120, years: 10 };
+            if (enabled && (!Number.isInteger(durationValue) || !durationLimits[durationUnit] || durationValue < 1 || durationValue > durationLimits[durationUnit])) return showToast('Süre 1–365 gün, 1–120 ay veya 1–10 yıl olmalıdır.', 'error');
             try {
                 if (feedback) feedback.textContent = 'İşlem yapılıyor…';
                 await backendReady;
@@ -5115,11 +5173,109 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             const unit = document.getElementById('adminPlusDurationUnit')?.value || 'days';
             const input = document.getElementById('adminPlusDurationValue');
             if (!input) return;
-            input.max = unit === 'months' ? '12' : '30';
-            if (Number(input.value) > Number(input.max)) input.value = input.max;
+            const max = { days: 365, months: 120, years: 10 }[unit] || 365;
+            input.max = String(max);
+            if (Number(input.value) > max) input.value = String(max);
             if (Number(input.value) < 1) input.value = '1';
         }
         let activeMembershipApplicationType = null;
+
+        // Bu alanlar gerçek veri sorumlusu tarafından doldurulup hukuken kontrol edilmelidir.
+        // Eksik olduklarında başvuru formu veri kabul etmez.
+        const LIBERTAG_APPLICATION_PRIVACY_CONFIG = Object.freeze({
+            version: 'libertag-basvuru-aydinlatma-v1',
+            dataController: '[VERI_SORUMLUSU_ADI_UNVANI_GIRILMELI]',
+            contact: '[KVKK_ILETISIM_ADRESI_GIRILMELI]',
+            legalBasis: '[HUKUKI_SEBEP_HUKUKCU_TARAFINDAN_BELIRLENMELI]',
+            retentionPeriod: '[SAKLAMA_SURESI_HUKUKEN_BELIRLENMELI]',
+            internationalTransferSafeguard: '[JAPONYA_VERI_AKTARIM_GUVENCESI_DOGRULANMALI]'
+        });
+
+        function getLibertagApplicationPrivacyNotice() {
+            const cfg = LIBERTAG_APPLICATION_PRIVACY_CONFIG;
+            return [
+                'LIBERTAG PLUS VE MAVİ TİK BAŞVURULARI - KVKK AYDINLATMA METNİ',
+                'Metin sürümü: ' + cfg.version,
+                '',
+                '1. Veri sorumlusu ve iletişim',
+                'Veri sorumlusu: ' + cfg.dataController,
+                'KVKK başvuruları ve iletişim: ' + cfg.contact,
+                '',
+                '2. İşleme amaçları',
+                'Başvurunun alınması, değerlendirilmesi, sonuçlandırılması, başvuru sahibine kararın bildirilmesi ve başvuru sürecinin kötüye kullanılmasının önlenmesi.',
+                '',
+                '3. İşlenen veri kategorileri',
+                'Plus başvurusunda: LIBERTAG kullanıcı adı, Supabase oturum kimliği, isteğe bağlı açıklama ve aydınlatma metni bildirimi kaydı.',
+                'Mavi Tik başvurusunda bunlara ek olarak: doğrulanması istenen kamuya açık ad, başvuru kategorisi, resmî internet sitesi (varsa), resmî sosyal profil bağlantısı, kurum/şirket başvurularında temsil yetkisi bağlantısı ve başvuru açıklaması.',
+                'Kimlik numarası, ev adresi, hesap şifresi, SMS kodu veya kimlik belgesi fotoğrafı istenmez.',
+                '',
+                '4. Verilerin kimlere aktarılabileceği ve barındırma',
+                'Başvuru bilgileri yalnızca başvuruyu incelemeye yetkili LIBERTAG yöneticileri tarafından görüntülenir. Veriler, veritabanı ve barındırma hizmeti sağlayıcısı Supabase üzerinde tutulur.',
+                'Bağlı Supabase veritabanı Japonya (ap-northeast-1) bölgesindedir. Yurt dışına aktarım güvencesi: ' + cfg.internationalTransferSafeguard,
+                '',
+                '5. Hukuki sebep ve saklama süresi',
+                'İşlemenin hukuki sebebi: ' + cfg.legalBasis,
+                'Başvuru bilgilerinin saklama süresi: ' + cfg.retentionPeriod,
+                '',
+                '6. İlgili kişinin hakları',
+                'KVKK’nın 11. maddesi kapsamındaki haklarınız için yukarıda belirtilen iletişim kanalını kullanabilirsiniz.',
+                '',
+                '7. Onay kaydı',
+                '“KVKK Aydınlatma Metni’ni okudum” kutusunun işaretlenmesi; metnin sürümü, tam metni, SHA-256 özeti ve veritabanı tarafından oluşturulan tarih/saat ile başvuru kaydına eklenir. Bu okudum bildirimi tek başına açık rıza beyanı olarak kullanılmaz.'
+            ].join('\n');
+        }
+
+        function isLibertagApplicationPrivacyReady() {
+            const cfg = LIBERTAG_APPLICATION_PRIVACY_CONFIG;
+            return [cfg.dataController, cfg.contact, cfg.legalBasis, cfg.retentionPeriod, cfg.internationalTransferSafeguard]
+                .every(value => typeof value === 'string' && value.trim().length >= 5 && !/[\[\]]/.test(value));
+        }
+
+        function updateMembershipApplicationPrivacyUI() {
+            const notice = getLibertagApplicationPrivacyNotice();
+            const textBox = document.getElementById('membershipApplicationPrivacyText');
+            const status = document.getElementById('membershipApplicationPrivacyStatus');
+            const submit = document.getElementById('membershipApplicationSubmit');
+            if (textBox) textBox.textContent = notice;
+            const ready = isLibertagApplicationPrivacyReady();
+            if (status) status.textContent = ready
+                ? 'Başvurun yalnızca değerlendirme amacıyla yetkili yöneticiler tarafından incelenir. Metin sürümü ve okuma bildiriminin zamanı Supabase’de saklanır.'
+                : 'Güvenlik nedeniyle başvuru gönderimi kapalı. Veri sorumlusunun yasal adı, iletişim kanalı, hukuki sebep, saklama süresi ve Japonya’ya veri aktarım güvencesi tamamlanıp hukukçu tarafından kontrol edilmelidir.';
+            if (submit) submit.disabled = !ready;
+            return { notice, ready };
+        }
+
+        async function getApplicationNoticeSha256(value) {
+            if (!window.crypto?.subtle || typeof TextEncoder === 'undefined') {
+                throw new Error('Bu tarayıcı güvenli metin özeti oluşturmayı desteklemiyor. Güncel bir tarayıcıyla tekrar dene.');
+            }
+            const digest = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(value)));
+            return Array.from(new Uint8Array(digest)).map(byte => byte.toString(16).padStart(2, '0')).join('');
+        }
+
+        function normalizeApplicationHttpsUrl(rawValue, label, required) {
+            const raw = String(rawValue || '').trim();
+            if (!raw) {
+                if (required) throw new Error(label + ' zorunludur.');
+                return null;
+            }
+            let parsed;
+            try { parsed = new URL(raw); } catch (_) { throw new Error(label + ' geçerli bir bağlantı olmalıdır.'); }
+            if (parsed.protocol !== 'https:' || !parsed.hostname) throw new Error(label + ' https:// ile başlamalıdır.');
+            return parsed.href;
+        }
+
+        function updateMembershipApplicationCategory() {
+            const category = document.getElementById('membershipApplicationCategory')?.value || '';
+            const authorizationWrap = document.getElementById('membershipInstitutionAuthorizationWrap');
+            const authorizationInput = document.getElementById('membershipInstitutionAuthorization');
+            const needsAuthorization = ['company_brand', 'institution'].includes(category);
+            if (authorizationWrap) authorizationWrap.style.display = needsAuthorization ? '' : 'none';
+            if (authorizationInput) {
+                authorizationInput.required = needsAuthorization;
+                if (!needsAuthorization) authorizationInput.value = '';
+            }
+        }
 
         function openMembershipApplication(type) {
             if (!currentUser || !authService.currentUser?.id) return showToast('Başvuru göndermek için giriş yapmalısın.', 'error');
@@ -5129,20 +5285,28 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             const title = document.getElementById('membershipApplicationTitle');
             const hint = document.getElementById('membershipApplicationHint');
             const reason = document.getElementById('membershipApplicationReason');
-            const link = document.getElementById('membershipApplicationUrl');
+            const reasonLabel = document.getElementById('membershipApplicationReasonLabel');
+            const verificationFields = document.getElementById('membershipApplicationVerificationFields');
             const feedback = document.getElementById('membershipApplicationFeedback');
+            const kvkkCheck = document.getElementById('membershipApplicationKvkkCheck');
             if (title) title.textContent = plus ? 'LIBERTAG Plus Başvurusu' : 'Mavi Tik Başvurusu';
             if (hint) hint.textContent = plus
-                ? 'Plus üyeliği için başvurunu yönetim ekibine ilet. Açıklama yazmak isteğe bağlıdır; başvurun mevcut hesabınla gönderilir.'
-                : 'Mavi tik için hesabının neden doğrulanması gerektiğini açıkla. Varsa hesabınla ilgili herkese açık bir bağlantı ekleyebilirsin.';
-            const reasonLabel = document.querySelector('label[for="membershipApplicationReason"]');
+                ? 'Plus üyeliği için başvurunu yönetime ilet. Açıklama yazmak isteğe bağlıdır; başvurun mevcut hesabınla gönderilir.'
+                : 'Doğrulanacak kişi veya kurum bilgilerini ve herkese açık kanıt bağlantılarını ekle. Kimlik belgesi veya özel belge yükleme.';
+            if (verificationFields) verificationFields.style.display = plus ? 'none' : '';
             if (reasonLabel) reasonLabel.textContent = plus ? 'Açıklama (isteğe bağlı)' : 'Başvuru açıklaması (en az 30 karakter)';
             if (reason) {
                 reason.value = '';
                 reason.placeholder = plus ? 'Eklemek istediğin bir not varsa yazabilirsin.' : 'Hesabının neden doğrulanması gerektiğini açıkla.';
             }
-            if (link) link.value = '';
+            ['membershipApplicationCategory','membershipVerificationName','membershipOfficialWebsite','membershipOfficialSocial','membershipInstitutionAuthorization']
+                .forEach(id => { const input = document.getElementById(id); if (input) input.value = ''; });
+            const categoryInput = document.getElementById('membershipApplicationCategory');
+            if (categoryInput) categoryInput.value = '';
+            updateMembershipApplicationCategory();
+            if (kvkkCheck) kvkkCheck.checked = false;
             if (feedback) feedback.textContent = '';
+            updateMembershipApplicationPrivacyUI();
             const overlay = document.getElementById('membershipApplicationOverlay');
             if (overlay) overlay.style.display = 'flex';
         }
@@ -5157,33 +5321,58 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             if (!currentUser || !authService.currentUser?.id || !activeMembershipApplicationType) {
                 return showToast('Başvuru oturumu bulunamadı. Tekrar giriş yap.', 'error');
             }
-            const reasonEl = document.getElementById('membershipApplicationReason');
-            const linkEl = document.getElementById('membershipApplicationUrl');
             const feedback = document.getElementById('membershipApplicationFeedback');
-            const reason = String(reasonEl?.value || '').trim();
-            const rawLink = String(linkEl?.value || '').trim();
+            const reason = String(document.getElementById('membershipApplicationReason')?.value || '').trim();
+            const kvkkCheck = document.getElementById('membershipApplicationKvkkCheck');
+            const noticeState = updateMembershipApplicationPrivacyUI();
+            if (!noticeState.ready) return showToast('KVKK ve veri sorumlusu ayarları tamamlanmadan başvuru alınamaz.', 'error');
+            if (!kvkkCheck?.checked) return showToast('Devam etmek için KVKK Aydınlatma Metni’ni okuduğunu işaretlemelisin.', 'error');
+            if (reason.length > 1000) return showToast('Başvuru açıklaması en fazla 1000 karakter olabilir.', 'error');
+
             const isPlusApplication = activeMembershipApplicationType === 'plus';
-            if (!isPlusApplication && reason.length < 30) return showToast('Mavi Tik başvuru açıklaması en az 30 karakter olmalı.', 'error');
-            if (reason.length > 1000) return showToast('Başvuru açıklaması çok uzun.', 'error');
-            let referenceUrl = null;
-            if (rawLink) {
+            const applicationData = {
+                auth_uid: authService.currentUser.id,
+                username: currentUser,
+                application_type: activeMembershipApplicationType,
+                reason,
+                reference_url: null,
+                status: 'pending',
+                kvkk_notice_acknowledged: true,
+                kvkk_notice_version: LIBERTAG_APPLICATION_PRIVACY_CONFIG.version,
+                kvkk_notice_text: noticeState.notice,
+                kvkk_notice_hash: await getApplicationNoticeSha256(noticeState.notice)
+            };
+
+            if (!isPlusApplication) {
+                if (reason.length < 30) return showToast('Mavi Tik başvuru açıklaması en az 30 karakter olmalı.', 'error');
+                const category = String(document.getElementById('membershipApplicationCategory')?.value || '');
+                const verificationName = String(document.getElementById('membershipVerificationName')?.value || '').trim();
+                const officialWebsite = document.getElementById('membershipOfficialWebsite')?.value;
+                const officialSocial = document.getElementById('membershipOfficialSocial')?.value;
+                const authorization = document.getElementById('membershipInstitutionAuthorization')?.value;
+                if (!category) return showToast('Başvuru kategorisini seçmelisin.', 'error');
+                if (verificationName.length < 2 || verificationName.length > 120) return showToast('Doğrulanacak kişi veya kurum adını 2–120 karakter arasında gir.', 'error');
+                if (!['content_creator','public_figure','artist_athlete','company_brand','institution'].includes(category)) return showToast('Geçerli bir başvuru kategorisi seç.', 'error');
                 try {
-                    const parsed = new URL(rawLink);
-                    if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('invalid');
-                    referenceUrl = parsed.href;
-                } catch (_) { return showToast('Bağlantı http:// veya https:// ile başlamalı.', 'error'); }
+                    applicationData.official_website_url = normalizeApplicationHttpsUrl(officialWebsite, 'Resmî internet sitesi', false);
+                    applicationData.official_social_url = normalizeApplicationHttpsUrl(officialSocial, 'Resmî sosyal profil bağlantısı', true);
+                    applicationData.institution_authorization_url = normalizeApplicationHttpsUrl(
+                        authorization,
+                        'Kurum/şirket temsil yetkisi bağlantısı',
+                        ['company_brand','institution'].includes(category)
+                    );
+                } catch (urlError) {
+                    return showToast(urlError.message, 'error');
+                }
+                applicationData.verification_name = verificationName;
+                applicationData.verification_category = category;
+                applicationData.reference_url = applicationData.official_website_url || applicationData.official_social_url;
             }
+
             try {
                 if (feedback) feedback.textContent = 'Başvurun gönderiliyor…';
                 await backendReady;
-                const { error } = await supabaseClient.from('libertag_applications').insert({
-                    auth_uid: authService.currentUser.id,
-                    username: currentUser,
-                    application_type: activeMembershipApplicationType,
-                    reason,
-                    reference_url: referenceUrl,
-                    status: 'pending'
-                });
+                const { error } = await supabaseClient.from('libertag_applications').insert(applicationData);
                 if (error) {
                     if (error.code === '23505') throw Object.assign(new Error('Bu başvuru türü için zaten bekleyen bir başvurun var.'), { code: error.code });
                     throw error;
@@ -5197,6 +5386,55 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             }
         }
 
+        function applicationCategoryLabel(category) {
+            const labels = {
+                content_creator: 'İçerik üreticisi',
+                public_figure: 'Kamuya açık kişi',
+                artist_athlete: 'Sanatçı / sporcu',
+                company_brand: 'Şirket / marka',
+                institution: 'Kurum / kuruluş'
+            };
+            return labels[category] || 'Belirtilmedi';
+        }
+
+        function applicationLinkHtml(url, label) {
+            const value = String(url || '').trim();
+            if (!/^https:\/\//i.test(value)) return '';
+            return '<div style="font-size:.8rem;margin:4px 0;"><strong>' + escapeHTML(label) + ':</strong> <a href="' + escapeHTML(value) + '" target="_blank" rel="noopener noreferrer">Bağlantıyı aç</a></div>';
+        }
+
+        function updateMembershipApplicationDurationInput(applicationId) {
+            const suffix = String(applicationId).replace(/[^a-zA-Z0-9_-]/g, '');
+            const unit = document.getElementById('applicationDurationUnit_' + suffix)?.value || 'days';
+            const input = document.getElementById('applicationDurationValue_' + suffix);
+            if (!input) return;
+            const max = { days: 365, months: 120, years: 10 }[unit] || 365;
+            input.max = String(max);
+            if (Number(input.value) > max) input.value = String(max);
+            if (Number(input.value) < 1) input.value = '1';
+        }
+
+        function addUtcApplicationDuration(value, unit, startAt = Date.now()) {
+            const date = new Date(startAt);
+            const originalDay = date.getUTCDate();
+            if (unit === 'days') {
+                date.setUTCDate(date.getUTCDate() + value);
+                return date.getTime();
+            }
+            date.setUTCDate(1);
+            if (unit === 'months') date.setUTCMonth(date.getUTCMonth() + value);
+            else if (unit === 'years') date.setUTCFullYear(date.getUTCFullYear() + value);
+            else throw new Error('Geçersiz süre birimi.');
+            const lastDay = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
+            date.setUTCDate(Math.min(originalDay, lastDay));
+            return date.getTime();
+        }
+
+        function applicationDurationLabel(value, unit) {
+            const names = { days: 'gün', months: 'ay', years: 'yıl' };
+            return String(value) + ' ' + (names[unit] || 'gün');
+        }
+
         async function renderAdminMembershipApplications() {
             const box = document.getElementById('adminMembershipApplications');
             if (!box || !isAdminSession()) return;
@@ -5204,7 +5442,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             try {
                 await backendReady;
                 const { data, error } = await supabaseClient.from('libertag_applications')
-                    .select('id,username,application_type,reason,reference_url,created_at')
+                    .select('id,username,application_type,reason,reference_url,verification_name,verification_category,official_website_url,official_social_url,institution_authorization_url,kvkk_notice_version,kvkk_notice_acknowledged_at,created_at')
                     .eq('status', 'pending')
                     .order('created_at', { ascending: true })
                     .limit(100);
@@ -5215,14 +5453,33 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                     return;
                 }
                 box.innerHTML = applications.map(app => {
-                    const typeLabel = app.application_type === 'plus' ? 'LIBERTAG Plus' : 'Mavi Tik';
+                    const suffix = String(app.id).replace(/[^a-zA-Z0-9_-]/g, '');
+                    const isPlus = app.application_type === 'plus';
+                    const typeLabel = isPlus ? 'LIBERTAG Plus' : 'Mavi Tik';
                     const created = app.created_at ? new Date(app.created_at).toLocaleString('tr-TR') : 'Tarih bilinmiyor';
-                    const url = app.reference_url && /^https?:\/\//i.test(app.reference_url)
-                        ? '<a href="' + escapeHTML(app.reference_url) + '" target="_blank" rel="noopener noreferrer">Bağlantıyı aç</a>' : '';
+                    const defaultValue = isPlus ? 30 : 1;
+                    const defaultUnit = isPlus ? 'days' : 'years';
+                    const verifiedDetails = !isPlus
+                        ? '<div style="font-size:.84rem;line-height:1.5;margin-top:9px;">'
+                            + '<div><strong>Doğrulanacak ad:</strong> ' + escapeHTML(app.verification_name || '—') + '</div>'
+                            + '<div><strong>Kategori:</strong> ' + escapeHTML(applicationCategoryLabel(app.verification_category)) + '</div>'
+                            + applicationLinkHtml(app.official_website_url, 'Resmî internet sitesi')
+                            + applicationLinkHtml(app.official_social_url, 'Resmî sosyal profil')
+                            + applicationLinkHtml(app.institution_authorization_url, 'Temsil yetkisi')
+                            + '</div>'
+                        : '';
+                    const consentTime = app.kvkk_notice_acknowledged_at
+                        ? new Date(app.kvkk_notice_acknowledged_at).toLocaleString('tr-TR')
+                        : 'Kayıt zamanı bulunamadı';
                     return '<div style="border:1px solid var(--border);border-radius:14px;padding:13px;margin:10px 0;background:var(--bg-surface);">'
                         + '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;"><strong>@' + escapeHTML(app.username) + ' · ' + typeLabel + '</strong><small style="color:var(--text-muted);">' + escapeHTML(created) + '</small></div>'
+                        + verifiedDetails
                         + (app.reason ? '<p style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:.86rem;line-height:1.5;margin:10px 0;">' + escapeHTML(app.reason) + '</p>' : '<p style="font-size:.82rem;color:var(--text-muted);margin:10px 0;">Açıklama eklenmedi.</p>')
-                        + (url ? '<div style="margin-bottom:10px;font-size:.82rem;">' + url + '</div>' : '')
+                        + '<div style="font-size:.74rem;color:var(--text-muted);margin:8px 0;">KVKK metni: ' + escapeHTML(app.kvkk_notice_version || '—') + ' · Okundu: ' + escapeHTML(consentTime) + '</div>'
+                        + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0;">'
+                        + '<select id="applicationDurationUnit_' + suffix + '" class="input-box" style="margin:0;" aria-label="Başvuru onay süresi birimi" onchange="updateMembershipApplicationDurationInput(' + safeJsArg(app.id) + ')"><option value="days"' + (defaultUnit === 'days' ? ' selected' : '') + '>Gün</option><option value="months"' + (defaultUnit === 'months' ? ' selected' : '') + '>Ay</option><option value="years"' + (defaultUnit === 'years' ? ' selected' : '') + '>Yıl</option></select>'
+                        + '<input id="applicationDurationValue_' + suffix + '" class="input-box" style="margin:0;" type="number" min="1" max="' + (defaultUnit === 'days' ? '365' : '10') + '" step="1" value="' + defaultValue + '" aria-label="Başvuru onay süresi">'
+                        + '</div>'
                         + '<div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="btn" style="width:auto;" onclick="reviewMembershipApplication(' + safeJsArg(app.id) + ',\'approve\')"><i class="fa-solid fa-check"></i> Onayla</button><button type="button" class="btn btn-outline" style="width:auto;" onclick="reviewMembershipApplication(' + safeJsArg(app.id) + ',\'reject\')"><i class="fa-solid fa-xmark"></i> Reddet</button></div>'
                         + '</div>';
                 }).join('');
@@ -5245,23 +5502,68 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 if (readError) throw readError;
                 if (!application) return showToast('Başvuru bulunamadı veya daha önce incelenmiş.', 'error');
 
-                if (decision === 'approve' && application.application_type === 'plus') {
-                    const { error } = await supabaseClient.rpc('aurax_admin_set_plus_member', {
-                        p_username: application.username, p_enabled: true,
-                        p_duration_value: 30, p_duration_unit: 'days'
-                    });
-                    if (error) throw error;
-                    const { data: userRow, error: userError } = await supabaseClient.from('users')
-                        .select('id,data').eq('id', application.username).maybeSingle();
-                    if (!userError && userRow?.data) db.users[userRow.id] = userRow.data;
-                } else if (decision === 'approve' && application.application_type === 'verified') {
-                    await dataStore.collection('users').doc(application.username).update({ verified: true });
-                    if (db.users[application.username]) db.users[application.username].verified = true;
+                let grantedDurationValue = null;
+                let grantedDurationUnit = null;
+                let grantedUntil = null;
+                let notificationText = 'Başvurun incelendi ancak şu aşamada onaylanmadı.';
+
+                if (decision === 'approve') {
+                    const suffix = String(applicationId).replace(/[^a-zA-Z0-9_-]/g, '');
+                    grantedDurationValue = Number(document.getElementById('applicationDurationValue_' + suffix)?.value || 0);
+                    grantedDurationUnit = document.getElementById('applicationDurationUnit_' + suffix)?.value || 'days';
+                    const limits = { days: 365, months: 120, years: 10 };
+                    if (!Number.isInteger(grantedDurationValue) || !limits[grantedDurationUnit] || grantedDurationValue < 1 || grantedDurationValue > limits[grantedDurationUnit]) {
+                        return showToast('Onay süresi 1–365 gün, 1–120 ay veya 1–10 yıl aralığında olmalı.', 'error');
+                    }
+                    const durationText = applicationDurationLabel(grantedDurationValue, grantedDurationUnit);
+
+                    if (application.application_type === 'plus') {
+                        const { data: grantData, error } = await supabaseClient.rpc('aurax_admin_set_plus_member', {
+                            p_username: application.username,
+                            p_enabled: true,
+                            p_duration_value: grantedDurationValue,
+                            p_duration_unit: grantedDurationUnit
+                        });
+                        if (error) throw error;
+                        if (!grantData || grantData.ok !== true || !Number(grantData.plusUntil)) throw new Error('Plus üyeliği verildiği doğrulanamadı.');
+                        grantedUntil = new Date(Number(grantData.plusUntil)).toISOString();
+                        const { data: userRow, error: userError } = await supabaseClient.from('users')
+                            .select('id,data').eq('id', grantData.userId || application.username).maybeSingle();
+                        if (userError) throw userError;
+                        if (userRow?.data) db.users[userRow.id] = userRow.data;
+                        notificationText = 'LIBERTAG Plus başvurun onaylandı. Plus üyeliğin ' + durationText + ' boyunca etkin.';
+                    } else if (application.application_type === 'verified') {
+                        const expiresAtMs = addUtcApplicationDuration(grantedDurationValue, grantedDurationUnit);
+                        grantedUntil = new Date(expiresAtMs).toISOString();
+                        await dataStore.collection('users').doc(application.username).update({
+                            verified: true,
+                            verifiedUntil: expiresAtMs,
+                            verifiedGrantedAt: Date.now(),
+                            verifiedGrantedBy: ADMIN_USER
+                        });
+                        if (!db.users[application.username]) db.users[application.username] = {};
+                        Object.assign(db.users[application.username], {
+                            verified: true,
+                            verifiedUntil: expiresAtMs,
+                            verifiedGrantedAt: Date.now(),
+                            verifiedGrantedBy: ADMIN_USER
+                        });
+                        notificationText = 'Mavi Tik başvurun onaylandı. Doğrulaman ' + durationText + ' boyunca geçerli.';
+                    }
                 }
 
-                const nextStatus = decision === 'approve' ? 'approved' : 'rejected';
+                const updatePayload = {
+                    status: decision === 'approve' ? 'approved' : 'rejected',
+                    reviewed_at: new Date().toISOString(),
+                    reviewed_by: ADMIN_USER
+                };
+                if (decision === 'approve') {
+                    updatePayload.granted_duration_value = grantedDurationValue;
+                    updatePayload.granted_duration_unit = grantedDurationUnit;
+                    updatePayload.granted_until = grantedUntil;
+                }
                 const { data: updated, error: updateError } = await supabaseClient.from('libertag_applications')
-                    .update({ status: nextStatus, reviewed_at: new Date().toISOString(), reviewed_by: ADMIN_USER })
+                    .update(updatePayload)
                     .eq('id', applicationId).eq('status', 'pending').select('id').maybeSingle();
                 if (updateError) throw updateError;
                 if (!updated) throw new Error('Başvuru başka bir yönetici tarafından daha önce işlenmiş.');
@@ -5270,9 +5572,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                     await sendNotification(
                         application.username,
                         'membership_application',
-                        decision === 'approve'
-                            ? (application.application_type === 'plus' ? 'LIBERTAG Plus başvurun onaylandı. 30 günlük Plus üyeliğin açıldı.' : 'Mavi Tik başvurun onaylandı. Profilin artık doğrulanmış olarak görünüyor.')
-                            : 'Üyelik başvurun incelendi ancak şu aşamada onaylanmadı.',
+                        notificationText,
                         { title: decision === 'approve' ? 'Başvurun onaylandı' : 'Başvurun sonuçlandı', timestamp: Date.now() }
                     );
                 } catch (notificationError) {
@@ -5281,7 +5581,11 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 showToast(decision === 'approve' ? 'Başvuru onaylandı.' : 'Başvuru reddedildi.', 'success');
                 if (application.application_type === 'plus') renderAdminPlusMembers();
                 renderAdminMembershipApplications();
-                if (application.username === currentUser) renderPlusProfileControls();
+                if (application.username === currentUser) {
+                    renderPlusProfileControls();
+                    schedulePlusExpiryRefresh();
+                }
+                loadFeed();
             } catch (e) {
                 console.error('Başvuru işlemi başarısız:', e);
                 showToast('Başvuru işlemi başarısız: ' + (e.message || e.code || 'Supabase hatası'), 'error');
@@ -5618,7 +5922,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             const u = db.users[username] || {};
             let out = '';
             const plus = isPlusMember(username);
-            if (username === ADMIN_USER || u.verified === true || plus) out += '<i class="fa-solid fa-circle-check verified-badge" title="Onaylı hesap"></i>';
+            if (username === ADMIN_USER || isVerifiedUser(username) || plus) out += '<i class="fa-solid fa-circle-check verified-badge" title="Onaylı hesap"></i>';
             if (plus) out += ' <i class="fa-solid fa-gem plus-diamond-badge" title="LIBERTAG Plus üyesi"></i>';
             if (username !== ADMIN_USER && u.special === true) out += ' <i class="fa-solid fa-star special-badge" title="Özel hesap"></i>';
             return out;
@@ -6894,7 +7198,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 const post = item.post;
                 if (!post?.author || post.author === currentUser || post.author === ADMIN_USER || followingAuthors.has(post.author) || fixedIds.has(String(post.id))) return;
                 const author = db.users[post.author] || {};
-                if (author.verified !== true && !isPlusMember(post.author)) return;
+                if (!isVerifiedUser(post.author) && !isPlusMember(post.author)) return;
                 if (!recommendationGroups.has(post.author)) recommendationGroups.set(post.author, []);
                 recommendationGroups.get(post.author).push(item);
             });
