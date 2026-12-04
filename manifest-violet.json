@@ -12,16 +12,16 @@
   "prefer_related_applications": false,
   "icons": [
     {
-      "src": "icons/forever-violet-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "src": "icons/libertag-violet.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
     },
     {
-      "src": "icons/forever-violet-512.png",
-      "sizes": "512x512",
+      "src": "icons/libertag-violet-192.png",
+      "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }
