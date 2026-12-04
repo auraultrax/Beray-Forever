@@ -7,9 +7,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="manifest" href="./manifest.json">
-    <link rel="icon" type="image/png" sizes="192x192" href="./icons/forever-violet-192.png?v=1">
-    <link rel="shortcut icon" href="./icons/forever-violet-192.png?v=1">
-    <link rel="apple-touch-icon" sizes="192x192" href="./icons/forever-violet-192.png?v=1">
+    <link rel="icon" type="image/svg+xml" sizes="any" href="./icons/libertag-violet.svg?v=1">
+    <link rel="shortcut icon" type="image/svg+xml" href="./icons/libertag-violet.svg?v=1">
+    <link rel="apple-touch-icon" sizes="192x192" href="./icons/libertag-violet-192.png?v=1">
     <meta name="theme-color" content="#8b5cf6">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1397,7 +1397,7 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
 
         .forever-plus-admin-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
         .forever-plus-feedback { min-height:18px; font-size:.8rem; margin-top:8px; color:var(--text-muted); }
-        .forever-plus-members-title,.forever-app-icon-label { font-size:.82rem; font-weight:800; margin:12px 0 7px; }
+        .forever-plus-members-title,.libertag-app-icon-label { font-size:.82rem; font-weight:800; margin:12px 0 7px; }
         .forever-plus-members-list { display:flex; gap:7px; flex-wrap:wrap; }
         .forever-plus-member-chip { border:1px solid var(--border); background:var(--bg-surface); border-radius:999px; padding:6px 10px; font-size:.78rem; }
         .forever-plus-empty { color:var(--text-muted); font-size:.8rem; }
@@ -1416,11 +1416,11 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
         .forever-plus-profile-card { margin:0 0 4px; display:grid; grid-template-columns:1fr auto; }
         .forever-plus-profile-copy { min-width:150px; }
         .forever-plus-apply-btn { text-decoration:none; white-space:nowrap; width:auto; padding:9px 12px; background:linear-gradient(110deg,#7c3aed,#0ea5e9); color:#fff; }
-        .forever-app-icon-picker { grid-column:1/-1; width:100%; margin-top:4px; }
-        .forever-app-icon-choices { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
-        .forever-app-icon-choice { display:flex; flex-direction:column; align-items:center; gap:4px; padding:7px 4px; border-radius:12px; border:1px solid var(--border); background:rgba(0,0,0,.14); color:var(--text-main); font-size:.68rem; cursor:pointer; }
-        .forever-app-icon-choice.active { border-color:#c4b5fd; box-shadow:0 0 0 2px rgba(167,139,250,.25); }
-        .forever-app-icon-choice img { width:42px; height:42px; border-radius:11px; }
+        .libertag-app-icon-picker { grid-column:1/-1; width:100%; margin-top:4px; }
+        .libertag-app-icon-choices { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+        .libertag-app-icon-choice { display:flex; flex-direction:column; align-items:center; gap:4px; padding:7px 4px; border-radius:12px; border:1px solid var(--border); background:rgba(0,0,0,.14); color:var(--text-main); font-size:.68rem; cursor:pointer; }
+        .libertag-app-icon-choice.active { border-color:#c4b5fd; box-shadow:0 0 0 2px rgba(167,139,250,.25); }
+        .libertag-app-icon-choice img { width:42px; height:42px; border-radius:11px; }
         .rt-plus-shape-controls { padding:9px 10px; margin:8px 0 12px; border:1px solid rgba(167,139,250,.3); border-radius:12px; background:rgba(124,58,237,.08); }
         #chatContainer.bubble-shape-pill .msg-bubble:not(.sticker-bubble) { border-radius:999px !important; padding-left:18px !important; padding-right:18px !important; }
         #chatContainer.bubble-shape-square .msg-bubble:not(.sticker-bubble) { border-radius:7px !important; }
@@ -2048,7 +2048,7 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
                         <a id="profilePlusApply" class="btn forever-plus-apply-btn" href="https://sites.google.com/view/forever-super-plus/ana-sayfa" target="_blank" rel="noopener noreferrer">Plus Üyesi Ol <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
                         <button type="button" class="btn btn-outline" style="width:auto;padding:9px 12px;" onclick="openMyReferralCode()"><i class="fa-solid fa-user-plus"></i> Arkadaşını Davet Et</button>
                     </div>
-                    <div id="foreverAppIconPicker" class="forever-app-icon-picker" style="display:none;"><div class="forever-app-icon-label">Uygulama simgeni seç</div><div id="foreverAppIconChoices" class="forever-app-icon-choices"></div></div>
+                    <div id="libertagAppIconPicker" class="libertag-app-icon-picker" style="display:none;"><div class="libertag-app-icon-label">Uygulama simgeni seç</div><div id="libertagAppIconChoices" class="libertag-app-icon-choices"></div></div>
                 </section>
                 <div>
                     <label>Profil Fotoğrafı</label>
@@ -4917,16 +4917,16 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
         }
 
         const FOREVER_PLUS_URL = 'https://sites.google.com/view/forever-super-plus/ana-sayfa';
-        // 16 hazır uygulama kimliği. Görseller paketin içindedir; Plus üyeleri hiçbir dosya yüklemez.
-        const FOREVER_APP_ICONS = [
-            { id:'violet', name:'Mor', file:'forever-violet' }, { id:'emerald', name:'Zümrüt', file:'forever-emerald' },
-            { id:'ocean', name:'Okyanus', file:'forever-ocean' }, { id:'rose', name:'Gül', file:'forever-rose' },
-            { id:'sunset', name:'Gün Batımı', file:'forever-sunset' }, { id:'amber', name:'Kehribar', file:'forever-amber' },
-            { id:'ice', name:'Buz', file:'forever-ice' }, { id:'midnight', name:'Gece', file:'forever-midnight' },
-            { id:'ruby', name:'Yakut', file:'forever-ruby' }, { id:'sapphire', name:'Safir', file:'forever-sapphire' },
-            { id:'aurora', name:'Aurora', file:'forever-aurora' }, { id:'coral', name:'Mercan', file:'forever-coral' },
-            { id:'mint', name:'Nane', file:'forever-mint' }, { id:'onyx', name:'Oniks', file:'forever-onyx' },
-            { id:'pearl', name:'İnci', file:'forever-pearl' }, { id:'gold', name:'Altın', file:'forever-gold' }
+        // 16 özgün LIBERTAG uygulama simgesi. Plus üyeleri 16 renk temasından birini seçebilir.
+        const LIBERTAG_APP_ICONS = [
+            { id:'violet', name:'Mor', file:'libertag-violet' }, { id:'emerald', name:'Zümrüt', file:'libertag-emerald' },
+            { id:'ocean', name:'Okyanus', file:'libertag-ocean' }, { id:'rose', name:'Gül', file:'libertag-rose' },
+            { id:'sunset', name:'Gün Batımı', file:'libertag-sunset' }, { id:'amber', name:'Kehribar', file:'libertag-amber' },
+            { id:'ice', name:'Buz', file:'libertag-ice' }, { id:'midnight', name:'Gece', file:'libertag-midnight' },
+            { id:'ruby', name:'Yakut', file:'libertag-ruby' }, { id:'sapphire', name:'Safir', file:'libertag-sapphire' },
+            { id:'aurora', name:'Aurora', file:'libertag-aurora' }, { id:'coral', name:'Mercan', file:'libertag-coral' },
+            { id:'mint', name:'Nane', file:'libertag-mint' }, { id:'onyx', name:'Oniks', file:'libertag-onyx' },
+            { id:'pearl', name:'İnci', file:'libertag-pearl' }, { id:'gold', name:'Altın', file:'libertag-gold' }
         ];
         function isPlusMember(username = currentUser) {
             if (!username) return false;
@@ -4951,13 +4951,14 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 loadFeed();
             }, Math.min(expiresAt - Date.now() + 150, 2147483647));
         }
-        function applyForeverAppIcon(preset = 'violet') {
-            const chosen = FOREVER_APP_ICONS.find(x => x.id === preset) || FOREVER_APP_ICONS[0];
-            const revision = 'forever-icons-4';
-            const icon192 = `./icons/${chosen.file}-192.png?v=${revision}`;
-            document.querySelector('link[rel="icon"]')?.setAttribute('href', icon192);
-            document.querySelector('link[rel="shortcut icon"]')?.setAttribute('href', icon192);
-            document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute('href', icon192);
+        function applyLibertagAppIcon(preset = 'violet') {
+            const chosen = LIBERTAG_APP_ICONS.find(x => x.id === preset) || LIBERTAG_APP_ICONS[0];
+            const revision = 'libertag-icons-1';
+            const iconSvg = `./icons/${chosen.file}.svg?v=${revision}`;
+            const appleTouchIcon = `./icons/libertag-violet-192.png?v=${revision}`;
+            document.querySelector('link[rel="icon"]')?.setAttribute('href', iconSvg);
+            document.querySelector('link[rel="shortcut icon"]')?.setAttribute('href', iconSvg);
+            document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute('href', appleTouchIcon);
             // Manifest adresi hep ./manifest.json kalır; içeriğini service worker (sw.js) seçilen simgeye göre üretir.
             // Seçimi cache'e yazıyoruz ki bir sonraki açılışta uygulama giriş beklemeden doğru simgeyi görsün.
             document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#8b5cf6');
@@ -4966,10 +4967,10 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             // üzerine yazmayız; yalnızca kullanıcının gerçek tercihi biliniyorken kaydederiz.
             if (currentUser && db.users?.[currentUser]) {
                 // Tercihi Service Worker'ın dinamik manifest yanıtında kullanması için sakla.
-                rememberForeverAppIconPreset(chosen.id);
+                rememberLibertagAppIconPreset(chosen.id);
             }
         }
-        async function rememberForeverAppIconPreset(id) {
+        async function rememberLibertagAppIconPreset(id) {
             try {
                 if (!('caches' in window)) return;
                 const cache = await caches.open('forever-prefs');
@@ -4978,7 +4979,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
         }
         // Manifest dosyasının adresini değiştirmeden yeniden yükletir.
         // Böylece Service Worker, yeni seçilen simgeye ait manifest'i aynı URL'de sunar.
-        async function refreshForeverAppManifest() {
+        async function refreshLibertagAppManifest() {
             const manifestLink = document.querySelector('link[rel~="manifest"]');
             if (!manifestLink) return false;
             try {
@@ -4993,21 +4994,21 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 return false;
             }
         }
-        async function selectForeverAppIcon(preset) {
+        async function selectLibertagAppIcon(preset) {
             if (!isPlusMember()) return showToast('Uygulama simgesi seçimi LIBERTAG Plus üyelerine özeldir.', 'error');
-            if (!FOREVER_APP_ICONS.some(x => x.id === preset)) return;
+            if (!LIBERTAG_APP_ICONS.some(x => x.id === preset)) return;
             try {
                 await dataStore.collection('users').doc(currentUser).update({ appIconPreset: preset });
                 if (db.users[currentUser]) db.users[currentUser].appIconPreset = preset;
-                applyForeverAppIcon(preset);
+                applyLibertagAppIcon(preset);
                 // Önce tercihi kalıcılaştır, ardından aynı manifest adresini yeniden işlettir.
-                await rememberForeverAppIconPreset(preset);
-                await refreshForeverAppManifest();
+                await rememberLibertagAppIconPreset(preset);
+                await refreshLibertagAppManifest();
                 renderPlusProfileControls();
                 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
                 const isAndroidChrome = /Android/i.test(navigator.userAgent) && /Chrome\/\d+/i.test(navigator.userAgent) && !/EdgA|OPR|SamsungBrowser/i.test(navigator.userAgent);
                 showToast(isIOS
-                    ? 'Simgen kaydedildi. iPhone/iPad ana ekran simgesini yalnızca kısayol yeniden eklenince değiştirir (Apple kısıtı).'
+                    ? 'Tercihin kaydedildi. iOS ana ekran simgesi Apple'ın SVG kısıtı nedeniyle varsayılan mor simgeyi kullanır; tarayıcı sekmesi seçtiğin temaya geçer.'
                     : isAndroidChrome
                         ? 'Simge tercihin kaydedildi. Android Chrome değişikliği uygulama güncellemesi olarak sunabilir; inceleme/onay adımı uygulamayı kullanmanı engellemez.'
                         : 'Simge tercihin kaydedildi. Ana ekran simgesinin güncellenmesi tarayıcının PWA desteğine bağlıdır.', 'success');
@@ -5016,18 +5017,18 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
         function renderPlusProfileControls() {
             const member = isPlusMember();
             const status = document.getElementById('profilePlusStatus');
-            const picker = document.getElementById('foreverAppIconPicker');
-            const choices = document.getElementById('foreverAppIconChoices');
+            const picker = document.getElementById('libertagAppIconPicker');
+            const choices = document.getElementById('libertagAppIconChoices');
             const applyButton = document.getElementById('profilePlusApply');
             const ownPlusUntil = Number(db.users?.[currentUser]?.plusUntil || 0);
             const ownExpiryText = ownPlusUntil > 0 ? ' · Bitiş: ' + new Date(ownPlusUntil).toLocaleString('tr-TR') : '';
-            if (status) status.textContent = member ? 'Plus üyeliğin etkin. 16 hazır simgeden birini seç; görsel yüklemen gerekmez.' + ownExpiryText : 'Özel özellikler ve üyelik başvurusu.';
+            if (status) status.textContent = member ? 'LIBERTAG Plus üyeliğin etkin. Yeni simge ailesinden 16 renk temasından birini seç.' + ownExpiryText : 'Özel özellikler ve üyelik başvurusu.';
             if (applyButton) applyButton.style.display = member ? 'none' : '';
             if (picker) picker.style.display = member ? '' : 'none';
             const selected = db.users?.[currentUser]?.appIconPreset || 'violet';
-            applyForeverAppIcon(member ? selected : 'violet');
+            applyLibertagAppIcon(member ? selected : 'violet');
             if (choices && member) {
-                choices.innerHTML = FOREVER_APP_ICONS.map(icon => `<button type="button" class="forever-app-icon-choice${selected === icon.id ? ' active' : ''}" onclick="selectForeverAppIcon('${icon.id}')"><img src="./icons/${icon.file}-192.png" alt="${icon.name} simgesi"><span>${icon.name}</span></button>`).join('');
+                choices.innerHTML = LIBERTAG_APP_ICONS.map(icon => `<button type="button" class="libertag-app-icon-choice${selected === icon.id ? ' active' : ''}" onclick="selectLibertagAppIcon('${icon.id}')"><img src="./icons/${icon.file}.svg" alt="${icon.name} simgesi"><span>${icon.name}</span></button>`).join('');
             }
         }
         async function setPlusMembership(enabled) {
@@ -5337,7 +5338,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             
             // Mavi tik kontrolü profil isminde de gösterilsin
             const userBadge = userBadges(currentUser);
-            applyForeverAppIcon(db.users?.[currentUser]?.appIconPreset || 'violet');
+            applyLibertagAppIcon(db.users?.[currentUser]?.appIconPreset || 'violet');
             renderPlusProfileControls();
             refreshPlusChatMode();
             const visibleName = currentUser === ADMIN_USER ? 'LIBERTAG' : (db.users[currentUser]?.displayName || 'Kullanıcı');
