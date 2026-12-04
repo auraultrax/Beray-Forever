@@ -9,8 +9,7 @@ const APP_SHELL = [
   './manifest.json',
   './manifest-violet.json',
   './icons/libertag-violet.svg',
-  './icons/libertag-violet-192.png',
-  './icons/libertag-violet.svg'
+  './icons/libertag-violet-192.png'
 ];
 
 self.addEventListener('push', event => {
