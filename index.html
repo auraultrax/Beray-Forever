@@ -2497,6 +2497,8 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
         // ==================== SUPABASE ====================
         // Yeni sıfır Supabase projesinin bilgilerini buraya gir. Secret key kullanma.
         const SUPABASE_URL = "https://zblbsjmtituericpmazj.supabase.co";
+        // OAuth dönüş adresi her zaman GitHub Pages üretim adresidir; location.origin kullanılmaz.
+        const LIBERTAG_CANONICAL_URL = "https://auraultrax.github.io/Beray-Libertag/";
         const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_0XUjb6u_goYIjSB6m7vYsQ_hpyI0Az7";
         const SUPABASE_BUCKET = "media";
         const SUPABASE_VAPID_PUBLIC_KEY = "BPHHP_dn0EyUpUWQX5mAK-Qibx84JFSPizQv3lD4rME83-u-qNnVecc7gVRaSNWddOxD_tfmx1GsCiRjgvXPOrs";
@@ -2586,7 +2588,7 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
         async function beginOAuth(provider, flow) {
             localStorage.setItem('aurax_google_flow', flow);
             localStorage.setItem('aurax_oauth_provider', provider);
-            const options = { redirectTo: `${location.origin}${location.pathname}${location.search}` };
+            const options = { redirectTo: LIBERTAG_CANONICAL_URL };
             if (provider === 'google') options.queryParams = { prompt: 'select_account' };
             const { error } = await supabaseClient.auth.signInWithOAuth({ provider, options });
             if (error) throw error;
