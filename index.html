@@ -2006,7 +2006,7 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
                 <pre id="membershipApplicationPrivacyText" style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:.78rem;line-height:1.5;margin:10px 0 0;color:var(--text-muted);"></pre>
             </details>
             <label style="display:flex;align-items:flex-start;gap:9px;font-size:.82rem;line-height:1.45;margin:10px 0;">
-                <input id="membershipApplicationKvkkCheck" type="checkbox" required onchange="updateMembershipApplicationPrivacyUI()" style="margin-top:3px;flex:0 0 auto;">
+                <input id="membershipApplicationKvkkCheck" type="checkbox" required onchange="handleMembershipApplicationKvkkChange()" style="margin-top:3px;flex:0 0 auto;">
                 <span>KVKK Aydınlatma Metni'ni okudum. <strong>(Zorunlu)</strong></span>
             </label>
             <div id="membershipApplicationPrivacyStatus" style="font-size:.78rem;line-height:1.45;color:var(--text-muted);margin:6px 0 10px;" aria-live="polite"></div>
@@ -5182,6 +5182,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
 
         // Yayımlanan başvuru aydınlatma metni Supabase Table Editor'daki sürüm tablosundan yüklenir.
         let activeApplicationPrivacyNotice = null;
+        let activeApplicationPrivacyAckId = null;
 
         async function loadActiveApplicationPrivacyNotice() {
             await backendReady;
@@ -5203,7 +5204,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 && notice.version.trim().length >= 3
                 && text.length >= 500
                 && text.length <= 20000
-                && !/[\\[\\]]/.test(text);
+                && !/[\[\]]/.test(text);
         }
 
         async function updateMembershipApplicationPrivacyUI() {
@@ -5227,12 +5228,58 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             if (status) status.textContent = ready
                 ? 'Aydınlatma metni Supabase’den yüklendi. Okuduğunu işaretlediğinde metnin sürümü, tam içeriği, SHA-256 özeti ve onay zamanı başvuru kaydına eklenir.'
                 : 'Başvuru gönderimi kapalı. Yönetim, gerçek veri sorumlusu bilgilerini ve yurt dışı aktarım koşullarını içeren Türkçe metni Supabase Table Editor üzerinden yayımlamalıdır.';
-            if (submit) submit.disabled = !ready || !checked;
+            if (submit) submit.disabled = !ready || !checked || !activeApplicationPrivacyAckId;
             return {
                 notice,
                 version: activeApplicationPrivacyNotice?.version || null,
                 ready
             };
+        }
+
+        async function handleMembershipApplicationKvkkChange() {
+            const checkbox = document.getElementById('membershipApplicationKvkkCheck');
+            const status = document.getElementById('membershipApplicationPrivacyStatus');
+            const submit = document.getElementById('membershipApplicationSubmit');
+            activeApplicationPrivacyAckId = null;
+            if (submit) submit.disabled = true;
+            if (!checkbox?.checked) {
+                await updateMembershipApplicationPrivacyUI();
+                return;
+            }
+            const noticeState = await updateMembershipApplicationPrivacyUI();
+            if (!noticeState.ready) {
+                checkbox.checked = false;
+                await updateMembershipApplicationPrivacyUI();
+                return;
+            }
+            try {
+                if (status) status.textContent = 'Okuma bildirimin Supabase’e kaydediliyor…';
+                const noticeHash = await getApplicationNoticeSha256(noticeState.notice);
+                await backendReady;
+                const { data, error } = await supabaseClient
+                    .from('libertag_application_privacy_acknowledgements')
+                    .insert({
+                        auth_uid: authService.currentUser.id,
+                        username: currentUser,
+                        application_type: activeMembershipApplicationType,
+                        notice_version: noticeState.version,
+                        notice_text: noticeState.notice,
+                        notice_hash: noticeHash
+                    })
+                    .select('id')
+                    .single();
+                if (error) throw error;
+                if (!data?.id) throw new Error('Onay kaydı Supabase tarafından doğrulanamadı.');
+                activeApplicationPrivacyAckId = data.id;
+                if (status) status.textContent = 'KVKK Aydınlatma Metni’ni okuduğuna ilişkin bildirim Supabase’e kaydedildi. Bu kayıt tek başına açık rıza değildir.';
+                if (submit) submit.disabled = false;
+            } catch (error) {
+                console.error('KVKK okuma bildirimi kaydedilemedi:', error);
+                checkbox.checked = false;
+                activeApplicationPrivacyAckId = null;
+                await updateMembershipApplicationPrivacyUI();
+                showToast('KVKK okuma bildirimi Supabase’e kaydedilemedi. Başvurun gönderilemez.', 'error');
+            }
         }
 
         async function getApplicationNoticeSha256(value) {
@@ -5296,6 +5343,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             updateMembershipApplicationCategory();
             if (kvkkCheck) kvkkCheck.checked = false;
             activeApplicationPrivacyNotice = null;
+            activeApplicationPrivacyAckId = null;
             if (feedback) feedback.textContent = '';
             updateMembershipApplicationPrivacyUI();
             const overlay = document.getElementById('membershipApplicationOverlay');
@@ -5318,6 +5366,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             const noticeState = await updateMembershipApplicationPrivacyUI();
             if (!noticeState.ready) return showToast('KVKK ve veri sorumlusu ayarları tamamlanmadan başvuru alınamaz.', 'error');
             if (!kvkkCheck?.checked) return showToast('Devam etmek için KVKK Aydınlatma Metni’ni okuduğunu işaretlemelisin.', 'error');
+            if (!activeApplicationPrivacyAckId) return showToast('KVKK okuma bildirimi Supabase’e kaydedilmemiş. Kutucuğu yeniden işaretle.', 'error');
             if (reason.length > 1000) return showToast('Başvuru açıklaması en fazla 1000 karakter olabilir.', 'error');
 
             const isPlusApplication = activeMembershipApplicationType === 'plus';
@@ -5329,6 +5378,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 reference_url: null,
                 status: 'pending',
                 kvkk_notice_acknowledged: true,
+                privacy_acknowledgement_id: activeApplicationPrivacyAckId,
                 kvkk_notice_version: noticeState.version,
                 kvkk_notice_text: noticeState.notice,
                 kvkk_notice_hash: null
@@ -5370,6 +5420,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                     throw error;
                 }
                 closeMembershipApplication();
+                activeApplicationPrivacyAckId = null;
                 showToast('Başvurun yönetime gönderildi. Sonucu uygulama içinden takip edebilirsin.', 'success');
             } catch (e) {
                 console.error('Üyelik başvurusu gönderilemedi:', e);
