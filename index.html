@@ -2499,6 +2499,13 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
         const SUPABASE_URL = "https://zblbsjmtituericpmazj.supabase.co";
         // OAuth dönüş adresi her zaman GitHub Pages üretim adresidir; location.origin kullanılmaz.
         const LIBERTAG_CANONICAL_URL = "https://auraultrax.github.io/Beray-Libertag/";
+        // OAuth dönüşü farklı alan adından gelebilir; Supabase URL hash'ini işlemeden önce kaydı yakala.
+        const LIBERTAG_INITIAL_OAUTH_CALLBACK = (() => {
+            try {
+                const params = new URLSearchParams((location.hash || '').replace(/^#/, '') + '&' + (location.search || '').replace(/^\\?/, ''));
+                return params.has('access_token') || params.has('code');
+            } catch (_) { return false; }
+        })();
         const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_0XUjb6u_goYIjSB6m7vYsQ_hpyI0Az7";
         const SUPABASE_BUCKET = "media";
         const SUPABASE_VAPID_PUBLIC_KEY = "BPHHP_dn0EyUpUWQX5mAK-Qibx84JFSPizQv3lD4rME83-u-qNnVecc7gVRaSNWddOxD_tfmx1GsCiRjgvXPOrs";
@@ -2652,7 +2659,7 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
             1: 'Adınızı ve soyadınızı girin',
             2: 'Doğum tarihinizi ve bulunduğunuz bölgeyi seçin',
             3: 'Kullanıcı adı ve şifrenizi belirleyin',
-            4: 'Google veya Apple hesabınızı seçin, açık rıza (KVKK) kutusunu işaretleyin ve Kayıt Ol’a basın. Şifrenizi sıfırlamak veya değiştirmek bu hesapla yapılır.'
+            4: APPLE_AUTH_ENABLED ? 'Google veya Apple hesabınızı seçin, açık rıza (KVKK) kutusunu işaretleyin ve Kayıt Ol’a basın.' : 'Google hesabınızı seçin, açık rıza (KVKK) kutusunu işaretleyin ve Kayıt Ol’a basın.'
         };
         // Metin değişirse sürüm numarasını artırın. Onay kaydı hangi sürümün ve hangi metnin (özetinin) onaylandığını tutar.
         const KVKK_CONSENT_VERSION = 'aurax-acik-riza-v1';
@@ -2726,7 +2733,9 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
             setRegisterVisible('registerStepHint', register);
             if (register) {
                 document.getElementById('registerStepIndicator').innerText = `Adım ${registerStep} / ${REGISTER_STEP_COUNT}`;
-                document.getElementById('registerStepHint').innerText = REGISTER_STEP_HINTS[registerStep] || '';
+                document.getElementById('registerStepHint').innerText = registerStep === 4 && pendingGoogleUser
+                    ? `${oauthProviderLabel(pendingGoogleUser.app_metadata?.provider)} hesabınız seçildi. Şifrenizi tekrar girin, KVKK onayını kontrol edin ve Kayıt Ol’a basın.`
+                    : (REGISTER_STEP_HINTS[registerStep] || '');
                 const progressBar = document.querySelector('#registerProgress > i');
                 if (progressBar) progressBar.style.width = `${(registerStep / REGISTER_STEP_COUNT) * 100}%`;
             }
@@ -4876,10 +4885,14 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                         history.replaceState(null, '', location.pathname);
                     }
                 } catch (_) {}
+                const callbackParams = new URLSearchParams((location.hash || '').replace(/^#/, '') + '&' + (location.search || '').replace(/^\\?/, ''));
+                const oauthCallbackDetected = LIBERTAG_INITIAL_OAUTH_CALLBACK || callbackParams.has('access_token') || callbackParams.has('code');
                 await authService.refresh();
                 const authUser = authService.currentUser;
-                const flow = localStorage.getItem('aurax_google_flow');
-                const oauthProvider = localStorage.getItem('aurax_oauth_provider') || authUser?.app_metadata?.provider || 'google';
+                // Eski Vercel/PWA kaynağından gelen OAuth dönüşünde localStorage alan adı değiştiği için kaybolabilir.
+                // Callback üzerinde oturum varsa kayıt akışını güvenli biçimde yeniden kur.
+                const flow = localStorage.getItem('aurax_google_flow') || callbackParams.get('oauth_flow') || (oauthCallbackDetected ? 'register' : '');
+                const oauthProvider = localStorage.getItem('aurax_oauth_provider') || callbackParams.get('oauth_provider') || authUser?.app_metadata?.provider || 'google';
                 if (authUser && flow === 'register') {
                     pendingGoogleUser = authUser;
                     localStorage.removeItem('aurax_google_flow');
