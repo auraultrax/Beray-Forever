@@ -4102,17 +4102,22 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 const previousStatuses = db.statuses || {};
                 const nextStatuses = {};
                 snapshot.forEach(doc => { nextStatuses[doc.id] = { id: doc.id, ...doc.data() }; });
+                let refreshOpenStatusView = false;
                 if (statusesSnapshotInitialized) {
                     Object.entries(nextStatuses).forEach(([owner, item]) => {
                         if (activeStatusViewUsername !== owner || !document.getElementById('statusViewModalOverlay')?.classList.contains('show')) return;
                         const oldHearts = Array.isArray(previousStatuses[owner]?.specialHearts) ? previousStatuses[owner].specialHearts : [];
                         const newHearts = Array.isArray(item.specialHearts) ? item.specialHearts : [];
+                        if (oldHearts.length !== newHearts.length || oldHearts.some((sender, index) => sender !== newHearts[index])) {
+                            refreshOpenStatusView = true;
+                        }
                         newHearts.filter(sender => !oldHearts.includes(sender)).forEach(sender => animateStatusSpecialHeart(owner, sender));
                     });
                 }
                 db.statuses = nextStatuses;
                 statusesSnapshotInitialized = true;
                 renderStatusBar();
+                if (refreshOpenStatusView && activeStatusViewUsername) openStatusView(activeStatusViewUsername);
                 if (document.getElementById('searchModalOverlay')?.classList.contains('show')) {
                     if (currentSearchTab === 'search') renderUserSearch();
                     else if (currentSearchTab === 'following') renderFollowingList();
