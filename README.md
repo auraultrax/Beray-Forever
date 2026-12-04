@@ -55,3 +55,17 @@ Mevcut Supabase projesinde başvuru, süre ve aydınlatma metni altyapısı içi
 - Başvuru ve okuma bildirimi verileri kendi kullanıcı kimliğine bağlıdır; kullanıcı yalnızca kendi kayıtlarını, yönetim tüm kayıtları görebilir.
 
 **Önemli:** Aktif aydınlatma metni henüz yayımlanmadı. Bu nedenle Plus ve Mavi Tik başvuru gönderimi şimdilik güvenlik amacıyla kapalıdır. Veri sorumlusunun gerçek kimliği, iletişim bilgisi, hukuki sebep, saklama süresi ve Supabase Japonya bölgesi için uygun yurt dışı aktarım düzeni hukukçu tarafından netleştirilip `libertag_application_privacy_notices` tablosunda yayımlanmadan başvuru toplama açılmamalıdır.
+
+## Google / Apple OAuth yönlendirmesi
+
+LIBERTAG üretim adresi GitHub Pages'tir:
+`https://auraultrax.github.io/Beray-Libertag/`
+
+`index.html` içindeki Google ve Apple OAuth dönüş adresi bu sabit adrese bağlanmıştır. Artık uygulamanın açıldığı sayfanın `location.origin` değeri dönüş adresi olarak kullanılmaz; böylece eski `x-rouge-two.vercel.app` adresine geri dönüş yapılmaz.
+
+Supabase projesinde ayrıca bir defalık şu URL yapılandırması yapılmalıdır:
+- Authentication → URL Configuration → Site URL: `https://auraultrax.github.io/Beray-Libertag/`
+- Redirect URLs listesine aynı tam adresi ekle: `https://auraultrax.github.io/Beray-Libertag/`
+- Eski `x-rouge-two.vercel.app` adresini Site URL olarak kullanma.
+
+Bu panel ayarı GitHub kodundan değiştirilemez. Supabase Auth, `redirectTo` adresini yalnızca Redirect URLs listesinde izin verildiğinde kullanır; izin verilmezse Site URL'ye döner. Bu nedenle panel ayarı tamamlanmadan OAuth dönüşü tamamen doğrulanmış sayılmaz.
