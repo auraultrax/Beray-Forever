@@ -4659,7 +4659,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                     const box = document.getElementById('pushPermissionPrompt');
                     if (box) box.style.display = 'none';
                     try { sessionStorage.removeItem('aurax_push_prompt_dismissed'); } catch (_) {}
-                    showToast('Bildirim izni ve bu cihazın aboneliği kaydedildi. Sunucu kurulumu tamamlanınca uygulama dışı bildirimler gönderilir.', 'success');
+                    showToast('Bu cihaz LIBERTAG bildirimlerine kaydedildi. Uygulamayı kapatsan da bildirimler gönderilebilir; tarayıcı izni açık kalmalıdır.', 'success');
                 } else showPushPermissionPrompt();
             } catch (e) { console.warn('Bildirim kurulumu:', e); showPushPermissionPrompt(); }
         }
@@ -4703,10 +4703,18 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                     const registration = await navigator.serviceWorker.ready;
                     try { await registration.update(); } catch (_) {}
                     let existingSub = await registration.pushManager.getSubscription();
-                    if (existingSub && !pushSubscriptionUsesCurrentKey(existingSub)) {
+                    let refreshLegacyVapidSubscription = false;
+                    try {
+                        refreshLegacyVapidSubscription = localStorage.getItem('libertag_push_vapid_migration_v2_20261204') !== 'done';
+                    } catch (_) {
+                        refreshLegacyVapidSubscription = true;
+                    }
+                    if (existingSub && (refreshLegacyVapidSubscription || !pushSubscriptionUsesCurrentKey(existingSub))) {
                         const oldEndpoint = existingSub.endpoint;
-                        await existingSub.unsubscribe();
-                        existingSub = null;
+                        const unsubscribed = await existingSub.unsubscribe();
+                        if (!unsubscribed) throw new Error('Eski bildirim aboneliği yenilenemedi. Tarayıcı bildirim ayarlarını kontrol edin.');
+                        existingSub = await registration.pushManager.getSubscription();
+                        if (existingSub) throw new Error('Eski bildirim aboneliği hâlâ etkin. Tarayıcıyı yeniden başlatıp tekrar deneyin.');
                         if (oldEndpoint) {
                             try {
                                 await dataStore.collection('users').doc(currentUser).collection('pushTokens').doc(hashTokenId(oldEndpoint)).delete();
@@ -4724,6 +4732,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                     if (!subscriptionJson.keys?.p256dh || !subscriptionJson.keys?.auth || !token) throw new Error('Geçersiz PushSubscription');
                     pushToken = token;
                     await dataStore.collection('users').doc(currentUser).collection('pushTokens').doc(hashTokenId(token)).set({ token, subscription: subscriptionJson, platform: detectPushPlatform(), userAgent: navigator.userAgent.slice(0, 500), updatedAt: Date.now() }, { merge: true });
+                    try { localStorage.setItem('libertag_push_vapid_migration_v2_20261204', 'done'); } catch (_) {}
                     return token;
                 } catch (e) { console.warn('Web Push başlatılamadı:', e); return null; }
                 finally { pushInitPromise = null; }
