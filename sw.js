@@ -1,4 +1,4 @@
-const CACHE_NAME = 'libertag-v34';
+const CACHE_NAME = 'libertag-v35';
 // Kullanıcının seçtiği uygulama simgesi burada saklanır (sayfa yazar, service worker okur).
 // activate sırasında silinmemesi için CACHE_NAME'den ayrıdır.
 const PREFS_CACHE = 'forever-prefs';
@@ -8,8 +8,9 @@ const APP_SHELL = [
   './index.html',
   './manifest.json',
   './manifest-violet.json',
-  './icons/forever-violet-192.png',
-  './icons/forever-violet-512.png'
+  './icons/libertag-violet.svg',
+  './icons/libertag-violet-192.png',
+  './icons/libertag-violet.svg'
 ];
 
 self.addEventListener('push', event => {
@@ -23,8 +24,8 @@ self.addEventListener('push', event => {
   const targetUrl = data.url || './';
   event.waitUntil(self.registration.showNotification(title, {
     body: String(body).slice(0, 240),
-    icon: './icons/forever-violet-192.png',
-    badge: './icons/forever-violet-192.png',
+    icon: './icons/libertag-violet-192.png',
+    badge: './icons/libertag-violet-192.png',
     tag,
     renotify: true,
     requireInteraction: false,
