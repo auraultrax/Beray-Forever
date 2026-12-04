@@ -99,16 +99,7 @@ BEGIN
       ) NOT VALID;
   END IF;
 
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint
-    WHERE conname = 'libertag_applications_privacy_acknowledgement_fkey'
-      AND conrelid = 'public.libertag_applications'::regclass
-  ) THEN
-    ALTER TABLE public.libertag_applications
-      ADD CONSTRAINT libertag_applications_privacy_acknowledgement_fkey
-      FOREIGN KEY (privacy_acknowledgement_id)
-      REFERENCES public.libertag_application_privacy_acknowledgements(id);
-  END IF;
+-- Başvuru-okuma bildirimi dış anahtarı onay tablosu oluşturulduktan sonra eklenir.
 END;
 $$;
 
@@ -185,6 +176,21 @@ CREATE TABLE IF NOT EXISTS public.libertag_application_privacy_acknowledgements 
     )
 );
 
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'libertag_applications_privacy_acknowledgement_fkey'
+      AND conrelid = 'public.libertag_applications'::regclass
+  ) THEN
+    ALTER TABLE public.libertag_applications
+      ADD CONSTRAINT libertag_applications_privacy_acknowledgement_fkey
+      FOREIGN KEY (privacy_acknowledgement_id)
+      REFERENCES public.libertag_application_privacy_acknowledgements(id);
+  END IF;
+END;
+$$;
+
 CREATE INDEX IF NOT EXISTS libertag_application_privacy_ack_uid_created_idx
   ON public.libertag_application_privacy_acknowledgements (auth_uid, acknowledged_at DESC);
 
@@ -225,6 +231,21 @@ WITH CHECK (
 );
 
 -- 4) Sunucu tarafında zaman damgası oluştur
+COMMENT ON COLUMN public.libertag_application_privacy_acknowledgements.auth_uid IS
+'Onay bildirimini veren kullanıcının Supabase Auth kimliği.';
+COMMENT ON COLUMN public.libertag_application_privacy_acknowledgements.username IS
+'Onay bildirimini veren LIBERTAG kullanıcı adı.';
+COMMENT ON COLUMN public.libertag_application_privacy_acknowledgements.application_type IS
+'Onay ekranının ait olduğu başvuru türü: Plus veya Mavi Tik.';
+COMMENT ON COLUMN public.libertag_application_privacy_acknowledgements.notice_version IS
+'Kullanıcıya gösterilen aktif aydınlatma metni sürümü.';
+COMMENT ON COLUMN public.libertag_application_privacy_acknowledgements.notice_text IS
+'Kutucuk işaretlendiği anda gösterilen aydınlatma metninin tam kopyası.';
+COMMENT ON COLUMN public.libertag_application_privacy_acknowledgements.notice_hash IS
+'Metnin SHA-256 özeti; veritabanında yayımlanmış sürümle eşleşmesi denetlenir.';
+COMMENT ON COLUMN public.libertag_application_privacy_acknowledgements.acknowledged_at IS
+'Kutucuk işaretlendiğinde veritabanı tarafından kaydedilen tarih ve saat.';
+
 CREATE OR REPLACE FUNCTION public.libertag_stamp_application_notice()
 RETURNS trigger
 LANGUAGE plpgsql
