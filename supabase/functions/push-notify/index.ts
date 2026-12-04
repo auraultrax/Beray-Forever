@@ -189,7 +189,11 @@ Deno.serve(async (req) => {
 
     webpush.setVapidDetails(vapidSubject, vapidPublic, vapidPrivate);
     const payloadText = JSON.stringify({
-      title: String(notification.title || (notification.type === "room_private" ? "Yeni özel mesaj · LIBERTAG" : "LIBERTAG bildirimi")),
+      title: String(notification.title || (
+        ["room_private", "roommsg", "room_reply"].includes(String(notification.type || ""))
+          ? "Yeni mesaj"
+          : "LIBERTAG bildirimi"
+      )),
       body: String(notification.text || "Yeni bildirimin var.").slice(0, 220),
       tag: `libertag-${notificationId}`,
       url: "./",
