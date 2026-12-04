@@ -5180,70 +5180,59 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
         }
         let activeMembershipApplicationType = null;
 
-        // Bu alanlar gerçek veri sorumlusu tarafından doldurulup hukuken kontrol edilmelidir.
-        // Eksik olduklarında başvuru formu veri kabul etmez.
-        const LIBERTAG_APPLICATION_PRIVACY_CONFIG = Object.freeze({
-            version: 'libertag-basvuru-aydinlatma-v1',
-            dataController: '[VERI_SORUMLUSU_ADI_UNVANI_GIRILMELI]',
-            contact: '[KVKK_ILETISIM_ADRESI_GIRILMELI]',
-            legalBasis: '[HUKUKI_SEBEP_HUKUKCU_TARAFINDAN_BELIRLENMELI]',
-            retentionPeriod: '[SAKLAMA_SURESI_HUKUKEN_BELIRLENMELI]',
-            internationalTransferSafeguard: '[JAPONYA_VERI_AKTARIM_GUVENCESI_DOGRULANMALI]'
-        });
+        // Yayımlanan başvuru aydınlatma metni Supabase Table Editor'daki sürüm tablosundan yüklenir.
+        let activeApplicationPrivacyNotice = null;
 
-        function getLibertagApplicationPrivacyNotice() {
-            const cfg = LIBERTAG_APPLICATION_PRIVACY_CONFIG;
-            return [
-                'LIBERTAG PLUS VE MAVİ TİK BAŞVURULARI - KVKK AYDINLATMA METNİ',
-                'Metin sürümü: ' + cfg.version,
-                '',
-                '1. Veri sorumlusu ve iletişim',
-                'Veri sorumlusu: ' + cfg.dataController,
-                'KVKK başvuruları ve iletişim: ' + cfg.contact,
-                '',
-                '2. İşleme amaçları',
-                'Başvurunun alınması, değerlendirilmesi, sonuçlandırılması, başvuru sahibine kararın bildirilmesi ve başvuru sürecinin kötüye kullanılmasının önlenmesi.',
-                '',
-                '3. İşlenen veri kategorileri',
-                'Plus başvurusunda: LIBERTAG kullanıcı adı, Supabase oturum kimliği, isteğe bağlı açıklama ve aydınlatma metni bildirimi kaydı.',
-                'Mavi Tik başvurusunda bunlara ek olarak: doğrulanması istenen kamuya açık ad, başvuru kategorisi, resmî internet sitesi (varsa), resmî sosyal profil bağlantısı, kurum/şirket başvurularında temsil yetkisi bağlantısı ve başvuru açıklaması.',
-                'Kimlik numarası, ev adresi, hesap şifresi, SMS kodu veya kimlik belgesi fotoğrafı istenmez.',
-                '',
-                '4. Verilerin kimlere aktarılabileceği ve barındırma',
-                'Başvuru bilgileri yalnızca başvuruyu incelemeye yetkili LIBERTAG yöneticileri tarafından görüntülenir. Veriler, veritabanı ve barındırma hizmeti sağlayıcısı Supabase üzerinde tutulur.',
-                'Bağlı Supabase veritabanı Japonya (ap-northeast-1) bölgesindedir. Yurt dışına aktarım güvencesi: ' + cfg.internationalTransferSafeguard,
-                '',
-                '5. Hukuki sebep ve saklama süresi',
-                'İşlemenin hukuki sebebi: ' + cfg.legalBasis,
-                'Başvuru bilgilerinin saklama süresi: ' + cfg.retentionPeriod,
-                '',
-                '6. İlgili kişinin hakları',
-                'KVKK’nın 11. maddesi kapsamındaki haklarınız için yukarıda belirtilen iletişim kanalını kullanabilirsiniz.',
-                '',
-                '7. Onay kaydı',
-                '“KVKK Aydınlatma Metni’ni okudum” kutusunun işaretlenmesi; metnin sürümü, tam metni, SHA-256 özeti ve veritabanı tarafından oluşturulan tarih/saat ile başvuru kaydına eklenir. Bu okudum bildirimi tek başına açık rıza beyanı olarak kullanılmaz.'
-            ].join('\n');
+        async function loadActiveApplicationPrivacyNotice() {
+            await backendReady;
+            const { data, error } = await supabaseClient
+                .from('libertag_application_privacy_notices')
+                .select('version,notice_text')
+                .eq('is_active', true)
+                .maybeSingle();
+            if (error) throw error;
+            activeApplicationPrivacyNotice = data || null;
+            return activeApplicationPrivacyNotice;
         }
 
         function isLibertagApplicationPrivacyReady() {
-            const cfg = LIBERTAG_APPLICATION_PRIVACY_CONFIG;
-            return [cfg.dataController, cfg.contact, cfg.legalBasis, cfg.retentionPeriod, cfg.internationalTransferSafeguard]
-                .every(value => typeof value === 'string' && value.trim().length >= 5 && !/[\[\]]/.test(value));
+            const notice = activeApplicationPrivacyNotice;
+            const text = String(notice?.notice_text || '').trim();
+            return !!notice
+                && typeof notice.version === 'string'
+                && notice.version.trim().length >= 3
+                && text.length >= 500
+                && text.length <= 20000
+                && !/[\\[\\]]/.test(text);
         }
 
-        function updateMembershipApplicationPrivacyUI() {
-            const notice = getLibertagApplicationPrivacyNotice();
+        async function updateMembershipApplicationPrivacyUI() {
             const textBox = document.getElementById('membershipApplicationPrivacyText');
             const status = document.getElementById('membershipApplicationPrivacyStatus');
             const submit = document.getElementById('membershipApplicationSubmit');
-            if (textBox) textBox.textContent = notice;
+            if (submit) submit.disabled = true;
+            if (status) status.textContent = 'Yayımlanmış KVKK aydınlatma metni kontrol ediliyor…';
+
+            try {
+                if (!activeApplicationPrivacyNotice) await loadActiveApplicationPrivacyNotice();
+            } catch (error) {
+                console.error('KVKK aydınlatma metni yüklenemedi:', error);
+                activeApplicationPrivacyNotice = null;
+            }
+
+            const notice = String(activeApplicationPrivacyNotice?.notice_text || '');
+            if (textBox) textBox.textContent = notice || 'Henüz yönetim tarafından yayımlanmış bir KVKK Aydınlatma Metni bulunmuyor.';
             const ready = isLibertagApplicationPrivacyReady();
             const checked = !!document.getElementById('membershipApplicationKvkkCheck')?.checked;
             if (status) status.textContent = ready
-                ? 'Başvurun yalnızca değerlendirme amacıyla yetkili yöneticiler tarafından incelenir. Metin sürümü ve okuma bildiriminin zamanı Supabase’de saklanır.'
-                : 'Güvenlik nedeniyle başvuru gönderimi kapalı. Veri sorumlusunun yasal adı, iletişim kanalı, hukuki sebep, saklama süresi ve Japonya’ya veri aktarım güvencesi tamamlanıp hukukçu tarafından kontrol edilmelidir.';
+                ? 'Aydınlatma metni Supabase’den yüklendi. Okuduğunu işaretlediğinde metnin sürümü, tam içeriği, SHA-256 özeti ve onay zamanı başvuru kaydına eklenir.'
+                : 'Başvuru gönderimi kapalı. Yönetim, gerçek veri sorumlusu bilgilerini ve yurt dışı aktarım koşullarını içeren Türkçe metni Supabase Table Editor üzerinden yayımlamalıdır.';
             if (submit) submit.disabled = !ready || !checked;
-            return { notice, ready };
+            return {
+                notice,
+                version: activeApplicationPrivacyNotice?.version || null,
+                ready
+            };
         }
 
         async function getApplicationNoticeSha256(value) {
@@ -5306,6 +5295,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             if (categoryInput) categoryInput.value = '';
             updateMembershipApplicationCategory();
             if (kvkkCheck) kvkkCheck.checked = false;
+            activeApplicationPrivacyNotice = null;
             if (feedback) feedback.textContent = '';
             updateMembershipApplicationPrivacyUI();
             const overlay = document.getElementById('membershipApplicationOverlay');
@@ -5325,7 +5315,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             const feedback = document.getElementById('membershipApplicationFeedback');
             const reason = String(document.getElementById('membershipApplicationReason')?.value || '').trim();
             const kvkkCheck = document.getElementById('membershipApplicationKvkkCheck');
-            const noticeState = updateMembershipApplicationPrivacyUI();
+            const noticeState = await updateMembershipApplicationPrivacyUI();
             if (!noticeState.ready) return showToast('KVKK ve veri sorumlusu ayarları tamamlanmadan başvuru alınamaz.', 'error');
             if (!kvkkCheck?.checked) return showToast('Devam etmek için KVKK Aydınlatma Metni’ni okuduğunu işaretlemelisin.', 'error');
             if (reason.length > 1000) return showToast('Başvuru açıklaması en fazla 1000 karakter olabilir.', 'error');
@@ -5339,7 +5329,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 reference_url: null,
                 status: 'pending',
                 kvkk_notice_acknowledged: true,
-                kvkk_notice_version: LIBERTAG_APPLICATION_PRIVACY_CONFIG.version,
+                kvkk_notice_version: noticeState.version,
                 kvkk_notice_text: noticeState.notice,
                 kvkk_notice_hash: null
             };
