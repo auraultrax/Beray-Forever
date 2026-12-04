@@ -38,6 +38,8 @@ Mevcut Supabase projesine `SUPABASE_LIBERTAG_REPORTS_APPLICATIONS_CLEANUP.sql` b
 
 Yeni bir Supabase projesinde önce temel kurulum dosyalarını çalıştır, ardından bu migration'ı uygula.
 
+Raporların otomatik tekrar kontrolü için kullanıcılar yalnızca kendi rapor kayıtlarını okuyabilir; yönetici tüm raporları görür. Var olan bir projede yalnızca bu RLS düzeltmesi gerekiyorsa `SUPABASE_LIBERTAG_REPORTS_OWNER_SELECT_MIGRATION.sql` dosyasını çalıştır.
+
 ## LIBERTAG Plus
 
 Plus paketinde 16 yerleşik uygulama simgesi ve 160 özgün animasyonlu SVG çıkartması bulunur. Keşfet metin-only gönderi, 12 saatlik otomatik Plus gönderi öne çıkarma, emoji animasyonları, Unicode emoji birleştirme, ek oda temaları ve özel baloncuk şekilleri Plus kontrolündedir.
