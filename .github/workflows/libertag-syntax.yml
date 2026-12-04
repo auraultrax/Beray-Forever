@@ -30,12 +30,12 @@ jobs:
           const fs = require('node:fs');
           const vm = require('node:vm');
           const html = fs.readFileSync('index.html', 'utf8');
-          const tags = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+          const tags = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
           let checked = 0;
           for (const [, attrs, source] of tags) {
-            if (/\\bsrc\\s*=/.test(attrs)) continue;
-            const type = (attrs.match(/\\btype\\s*=\\s*['"]([^'"]+)/i) || [])[1] || '';
-            if (type && !/^(text|application)\\/(javascript|ecmascript)$/i.test(type)) continue;
+            if (/\bsrc\s*=/.test(attrs)) continue;
+            const type = (attrs.match(/\btype\s*=\s*['"]([^'"]+)/i) || [])[1] || '';
+            if (type && !/^(text|application)\/(javascript|ecmascript)$/i.test(type)) continue;
             new vm.Script(source, { filename: 'index-inline-' + (++checked) + '.js' });
           }
           if (!checked) throw new Error('No inline JavaScript blocks found.');
