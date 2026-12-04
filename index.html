@@ -3838,6 +3838,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
         let statusUnsubscribe = null;
         let statusExpiryTimer = null;
         let announcementExpiryTimer = null;
+        let activeAnnouncements = [];
         let activeAnnouncement = null;
         let activeAnnouncementDisplayId = null;
 
@@ -4114,12 +4115,19 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             overlay.style.display = 'flex';
         }
 
+        function nextUnseenAnnouncement() {
+            return (activeAnnouncements || []).find(item => !isAnnouncementSeen(item.id)) || null;
+        }
+
         function closeMandatoryAnnouncement() {
             const overlay = document.getElementById('announcementModalOverlay');
             if (activeAnnouncementDisplayId) markAnnouncementSeen(activeAnnouncementDisplayId);
             activeAnnouncementDisplayId = null;
             if (overlay) overlay.style.display = 'none';
-            setTimeout(showPlusReferralCampaignOnce, 220);
+            activeAnnouncement = nextUnseenAnnouncement();
+            window.activeAnnouncement = activeAnnouncement;
+            if (activeAnnouncement) setTimeout(() => renderMandatoryAnnouncement(activeAnnouncement), 180);
+            else setTimeout(showPlusReferralCampaignOnce, 220);
         }
 
         async function showMandatoryAnnouncement() {
@@ -4129,12 +4137,16 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                     setTimeout(() => showMandatoryAnnouncement(), 500);
                     return;
                 }
-                if (!activeAnnouncement || !announcementIsActive(activeAnnouncement)) await loadAnnouncementState();
-                if (activeAnnouncement && announcementIsActive(activeAnnouncement)) renderMandatoryAnnouncement(activeAnnouncement);
-                const announcementOverlay = document.getElementById('announcementModalOverlay');
-                if (!announcementOverlay || getComputedStyle(announcementOverlay).display === 'none') {
-                    setTimeout(showPlusReferralCampaignOnce, 180);
+                if (!activeAnnouncements.length) await loadAnnouncementState();
+                activeAnnouncement = nextUnseenAnnouncement();
+                window.activeAnnouncement = activeAnnouncement;
+                if (activeAnnouncement && announcementIsActive(activeAnnouncement)) {
+                    renderMandatoryAnnouncement(activeAnnouncement);
+                    return;
                 }
+                const overlay = document.getElementById('announcementModalOverlay');
+                if (overlay) overlay.style.display = 'none';
+                setTimeout(showPlusReferralCampaignOnce, 180);
             } catch (e) { console.warn('Zorunlu duyuru gösterilemedi:', e); }
         }
 
@@ -4143,22 +4155,26 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 await backendReady;
                 const renderList = (list) => {
                     if (announcementExpiryTimer) { clearTimeout(announcementExpiryTimer); announcementExpiryTimer = null; }
-                    const active = list.filter(a => announcementIsActive(a)).sort((a,b) => (Number(b.createdAt)||0) - (Number(a.createdAt)||0))[0] || null;
-                    activeAnnouncement = active;
-                    window.activeAnnouncement = active;
-                    if (active) renderMandatoryAnnouncement(active);
-                    renderAdminAnnouncementCard(list[0] || null);
                     const now = Date.now();
-                    const nextBoundary = active ? (active.endAt != null ? Number(active.endAt) : null) : (list.map(a => a.startAt).filter(v => v != null && Number(v) > now).sort((a,b)=>Number(a)-Number(b))[0] || null);
-                    if (nextBoundary && Number(nextBoundary) > now) {
-                        announcementExpiryTimer = setTimeout(() => loadAnnouncementState().catch(console.warn), Math.min(Number(nextBoundary) - now + 50, 2147483647));
+                    activeAnnouncements = list.filter(item => announcementIsActive(item)).sort((a,b) => (Number(b.createdAt)||0) - (Number(a.createdAt)||0));
+                    activeAnnouncement = nextUnseenAnnouncement();
+                    window.activeAnnouncement = activeAnnouncement;
+                    if (activeAnnouncement) renderMandatoryAnnouncement(activeAnnouncement);
+                    else {
+                        activeAnnouncementDisplayId = null;
+                        const overlay = document.getElementById('announcementModalOverlay');
+                        if (overlay) overlay.style.display = 'none';
                     }
+                    renderAdminAnnouncementCard(list);
+                    const boundaries = list.flatMap(item => [item.startAt, item.endAt]).map(Number).filter(value => Number.isFinite(value) && value > now);
+                    const nextBoundary = boundaries.length ? Math.min(...boundaries) : null;
+                    if (nextBoundary) announcementExpiryTimer = setTimeout(() => loadAnnouncementState().catch(console.warn), Math.min(nextBoundary - now + 50, 2147483647));
                 };
-                const initialSnapshot = await dataStore.collection('announcements').orderBy('createdAt', 'desc').limit(20).get();
+                const initialSnapshot = await dataStore.collection('announcements').orderBy('createdAt', 'desc').limit(100).get();
                 const initialList = []; initialSnapshot.forEach(doc => initialList.push({ id: doc.id, ...doc.data() }));
                 renderList(initialList);
                 if (announcementUnsubscribe) announcementUnsubscribe();
-                announcementUnsubscribe = dataStore.collection('announcements').orderBy('createdAt', 'desc').limit(20).onSnapshot(snapshot => {
+                announcementUnsubscribe = dataStore.collection('announcements').orderBy('createdAt', 'desc').limit(100).onSnapshot(snapshot => {
                     const list = []; snapshot.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
                     renderList(list);
                 }, err => console.warn('Duyuru listener:', err));
@@ -4258,14 +4274,26 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             } catch (e) { console.error(e); showToast('Duyuru silinemedi: ' + (e.code || e.message), 'error'); }
         }
 
-        function renderAdminAnnouncementCard(item) {
-            const box = document.getElementById('adminAnnouncementCurrent'); if (!box) return;
-            if (!isAdminSession()) { box.innerHTML=''; return; }
-            if (!item) { box.innerHTML='<p style="color:var(--text-muted); margin:0;">Henüz duyuru bulunmuyor.</p>'; return; }
-            const active = announcementIsActive(item);
-            const endText = item.endAt == null ? 'Süresiz' : new Date(item.endAt).toLocaleString('tr-TR');
-            const startText = item.startAt == null ? 'Hemen' : new Date(item.startAt).toLocaleString('tr-TR');
-            box.innerHTML = `<div style="border:1px solid var(--border); border-radius:14px; padding:14px; background:rgba(0,0,0,.16);"><div style="display:flex; justify-content:space-between; gap:10px; align-items:flex-start;"><div><strong>${escapeHTML(item.title || 'Duyuru')}</strong><div style="color:var(--text-muted); font-size:.82rem; margin-top:5px;">${active ? 'Yayında' : 'Süresi dışında'} · Başlangıç: ${escapeHTML(startText)} · Bitiş: ${escapeHTML(endText)}</div></div><button class="btn btn-danger" type="button" onclick="deleteAnnouncement(${safeJsArg(item.id)},${safeJsArg(item.storagePath || '')})"><i class="fa-solid fa-trash"></i> Manuel Sil</button></div><div style="margin-top:8px; color:var(--text-muted); white-space:pre-wrap;">${escapeHTML(item.text || '')}</div></div>`;
+        function renderAdminAnnouncementCard(items) {
+            const box = document.getElementById('adminAnnouncementCurrent');
+            if (!box) return;
+            if (!isAdminSession()) { box.innerHTML = ''; return; }
+            const list = Array.isArray(items) ? items : (items ? [items] : []);
+            if (!list.length) {
+                box.innerHTML = '<p style="color:var(--text-muted);margin:0;">Henüz duyuru bulunmuyor.</p>';
+                return;
+            }
+            box.innerHTML = list.map(item => {
+                const active = announcementIsActive(item);
+                const endText = item.endAt == null ? 'Süresiz' : new Date(Number(item.endAt)).toLocaleString('tr-TR');
+                const startText = item.startAt == null ? 'Hemen' : new Date(Number(item.startAt)).toLocaleString('tr-TR');
+                return '<div style="border:1px solid var(--border);border-radius:14px;padding:14px;background:rgba(0,0,0,.16);margin:10px 0;">'
+                    + '<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap;">'
+                    + '<div style="min-width:0;"><strong>' + escapeHTML(item.title || 'Duyuru') + '</strong>'
+                    + '<div style="color:var(--text-muted);font-size:.82rem;margin-top:5px;">' + (active ? 'Yayında' : 'Süresi dışında') + ' · Başlangıç: ' + escapeHTML(startText) + ' · Bitiş: ' + escapeHTML(endText) + '</div></div>'
+                    + '<button class="btn btn-danger" type="button" style="width:auto;" onclick="deleteAnnouncement(' + safeJsArg(item.id) + ',' + safeJsArg(item.storagePath || '') + ')"><i class="fa-solid fa-trash"></i> Sil</button></div>'
+                    + '<div style="margin-top:8px;color:var(--text-muted);white-space:pre-wrap;overflow-wrap:anywhere;">' + escapeHTML(item.text || '') + '</div></div>';
+            }).join('');
         }
 
         window.announcementStateReady = backendReady.then(() => loadAnnouncementState());
