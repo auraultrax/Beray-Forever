@@ -4915,11 +4915,18 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                     if (resolveOAuthError || !resolvedOAuthUsername) { await authService.signOut().catch(() => {}); return showToast(`Bu ${label} hesabıyla eşleşen LIBERTAG hesabı bulunamadı.`, 'error'); }
                     const username = resolvedOAuthUsername;
                     if (username === ADMIN_USER) { await authService.signOut().catch(() => {}); return showToast('Yönetici şifresi bu ekrandan sıfırlanamaz.', 'error'); }
-                    const newPassword = prompt(`@${username} hesabı doğrulandı. Yeni şifrenizi girin:`);
+                    const newPassword = prompt(`@${username} hesabı doğrulandı. Yeni şifrenizi girin (mevcut şifrenizden farklı olmalı):`);
                     if (!newPassword || newPassword.length < 8) { await authService.signOut().catch(() => {}); return showToast('Yeni şifre en az 8 karakter olmalı.', 'error'); }
                     const { error } = await supabaseClient.auth.updateUser({ password: newPassword });
                     await authService.signOut().catch(() => {});
-                    if (error) return showToast('Şifre yenileme başarısız: ' + (error.code || error.message), 'error');
+                    if (error) {
+                        const resetErrorCode = String(error.code || '');
+                        const resetErrorMessage = String(error.message || '');
+                        if (resetErrorCode === 'same_password' || /new password should be different from the old password/i.test(resetErrorMessage)) {
+                            return showToast('Yeni şifreniz mevcut şifrenizle aynı olamaz. Farklı bir şifre belirleyip tekrar deneyin.', 'error');
+                        }
+                        return showToast('Şifre yenileme başarısız: ' + (resetErrorCode || resetErrorMessage), 'error');
+                    }
                     document.getElementById('authUsername').value = username; isLoginMode = true; updateAuthForm();
                     return showToast(`@${username} için şifreniz güncellendi.`, 'success');
                 }
