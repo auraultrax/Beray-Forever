@@ -4711,8 +4711,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                     }
                     if (existingSub && (refreshLegacyVapidSubscription || !pushSubscriptionUsesCurrentKey(existingSub))) {
                         const oldEndpoint = existingSub.endpoint;
-                        const unsubscribed = await existingSub.unsubscribe();
-                        if (!unsubscribed) throw new Error('Eski bildirim aboneliği yenilenemedi. Tarayıcı bildirim ayarlarını kontrol edin.');
+                        await existingSub.unsubscribe();
                         existingSub = await registration.pushManager.getSubscription();
                         if (existingSub) throw new Error('Eski bildirim aboneliği hâlâ etkin. Tarayıcıyı yeniden başlatıp tekrar deneyin.');
                         if (oldEndpoint) {
