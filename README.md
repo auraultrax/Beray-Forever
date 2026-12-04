@@ -43,3 +43,15 @@ Raporların otomatik tekrar kontrolü için kullanıcılar yalnızca kendi rapor
 ## LIBERTAG Plus
 
 Plus paketinde 16 yerleşik uygulama simgesi ve 160 özgün animasyonlu SVG çıkartması bulunur. Keşfet metin-only gönderi, 12 saatlik otomatik Plus gönderi öne çıkarma, emoji animasyonları, Unicode emoji birleştirme, ek oda temaları ve özel baloncuk şekilleri Plus kontrolündedir.
+
+## Plus / Mavi Tik başvuruları ve KVKK kaydı
+
+Mevcut Supabase projesinde başvuru, süre ve aydınlatma metni altyapısı için `SUPABASE_LIBERTAG_VERIFICATION_KVKK_DURATION_V1.sql` dosyası saklanır. Bu güncelleme uygulanan projede zaten çalıştırılmıştır.
+
+- Plus açıklaması isteğe bağlıdır; Mavi Tik başvurusunda kategori, doğrulanacak ad, resmî sosyal profil bağlantısı ve açıklama zorunludur. Şirket/kurum başvurularında temsil yetkisini gösteren resmî bağlantı da gerekir.
+- Yönetim, başvuruyu onaylarken gün, ay veya yıl cinsinden süre belirler.
+- `libertag_application_privacy_notices` tablosunda tek bir aktif Türkçe aydınlatma metni yayımlanır.
+- Kullanıcı kutucuğu işaretlediği anda `libertag_application_privacy_acknowledgements` tablosuna metin sürümü, tam metin, SHA-256 özeti ve veritabanı zaman damgası yazılır. Bu, açık rıza kaydı değildir.
+- Başvuru ve okuma bildirimi verileri kendi kullanıcı kimliğine bağlıdır; kullanıcı yalnızca kendi kayıtlarını, yönetim tüm kayıtları görebilir.
+
+**Önemli:** Aktif aydınlatma metni henüz yayımlanmadı. Bu nedenle Plus ve Mavi Tik başvuru gönderimi şimdilik güvenlik amacıyla kapalıdır. Veri sorumlusunun gerçek kimliği, iletişim bilgisi, hukuki sebep, saklama süresi ve Supabase Japonya bölgesi için uygun yurt dışı aktarım düzeni hukukçu tarafından netleştirilip `libertag_application_privacy_notices` tablosunda yayımlanmadan başvuru toplama açılmamalıdır.
