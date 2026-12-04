@@ -22,6 +22,44 @@ async function consumeLimit(admin: any, secret: string, value: string, max: numb
   });
 }
 
+
+function decodeBase64Url(value: string): Uint8Array {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
+  const raw = atob(padded);
+  return Uint8Array.from(raw, (char) => char.charCodeAt(0));
+}
+function encodeBase64Url(value: Uint8Array): string {
+  let binary = "";
+  for (const byte of value) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+async function validateVapidKeyPair(publicValue: string, privateValue: string): Promise<boolean> {
+  try {
+    const publicBytes = decodeBase64Url(publicValue);
+    const privateBytes = decodeBase64Url(privateValue);
+    if (publicBytes.length !== 65 || publicBytes[0] !== 4 || privateBytes.length !== 32) return false;
+    const x = encodeBase64Url(publicBytes.slice(1, 33));
+    const y = encodeBase64Url(publicBytes.slice(33, 65));
+    const d = encodeBase64Url(privateBytes);
+    const algorithm = { name: "ECDSA", namedCurve: "P-256" };
+    const privateKey = await crypto.subtle.importKey(
+      "jwk", { kty: "EC", crv: "P-256", x, y, d, ext: true, key_ops: ["sign"] },
+      algorithm, false, ["sign"],
+    );
+    const publicKey = await crypto.subtle.importKey(
+      "jwk", { kty: "EC", crv: "P-256", x, y, ext: true, key_ops: ["verify"] },
+      algorithm, false, ["verify"],
+    );
+    const sample = new TextEncoder().encode("LIBERTAG VAPID keypair validation");
+    const signature = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, privateKey, sample);
+    return await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, publicKey, signature, sample);
+  } catch (error) {
+    console.warn("VAPID keypair validation error:", (error as Error)?.message || "invalid key format");
+    return false;
+  }
+}
+
 function constantTimeEqual(left: string, right: string): boolean {
   if (!left || !right || left.length !== right.length) return false;
   let diff = 0;
@@ -61,6 +99,11 @@ Deno.serve(async (req) => {
   const expectedWebhookSecret = String(runtimeSecrets.libertag_push_webhook_secret || "");
   if (!vapidPublic || !vapidPrivate || !expectedWebhookSecret) {
     return json({ error: "Web Push veya dahili bildirim anahtarları eksik." }, 503);
+  }
+  const vapidPairMatches = await validateVapidKeyPair(vapidPublic, vapidPrivate);
+  console.info("LIBERTAG VAPID keypair validation:", vapidPairMatches);
+  if (!vapidPairMatches) {
+    return json({ error: "VAPID açık ve özel anahtarları eşleşmiyor." }, 503);
   }
 
   // İki güvenli çağrı yolu vardır:
@@ -159,6 +202,7 @@ Deno.serve(async (req) => {
     let failed = 0;
     const staleIds: string[] = [];
     const failureStatuses: Record<string, number> = {};
+    const failureReasons: Record<string, string> = {};
     await Promise.all(subs.map(async (subscriptionRow) => {
       try {
         await webpush.sendNotification(subscriptionRow.data.subscription, payloadText, { TTL: 60 * 60 * 24 });
@@ -171,13 +215,16 @@ Deno.serve(async (req) => {
           failed += 1;
           const statusKey = String(statusCode || "unknown");
           failureStatuses[statusKey] = (failureStatuses[statusKey] || 0) + 1;
-          console.warn("Web Push aboneliğine gönderilemedi:", statusCode, (err as Error)?.message || err);
+          const rawBody = String((err as { body?: unknown })?.body || (err as Error)?.message || "unknown");
+          const safeBody = rawBody.replace(/https?:\/\/[^\s"'<>]+/gi, "[push endpoint]").slice(0, 180);
+          failureReasons[statusKey] = safeBody;
+          console.warn("Web Push provider response:", statusCode, safeBody);
         }
       }
     }));
 
     if (staleIds.length) await admin.from("push_tokens").delete().in("id", staleIds);
-    return json({ ok: true, sent, failed, removedExpired: staleIds.length, failureStatuses });
+    return json({ ok: true, sent, failed, removedExpired: staleIds.length, failureStatuses, failureReasons });
   } catch (error) {
     console.error("push-notify failed", error);
     return json({ error: error instanceof Error ? error.message : "Push bildirimi gönderilemedi." }, 500);
