@@ -3169,6 +3169,10 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
                 const selfReportedAge = detectSelfReportedMinorAge(text);
                 await dataStore.collection('reports').add({
                     reportedUser: author,
+                    reporter: currentUser,
+                    reportedBy: currentUser,
+                    createdBy: currentUser,
+                    authUid: authService.currentUser?.id || null,
                     text: String(text || '').slice(0, 1000),
                     roomName: source === 'oda' ? (roomName || activeRoom || null) : null,
                     contentType,
@@ -3905,7 +3909,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             // Artık Supabase DB'daki ortak "reports" koleksiyonundan gerçek zamanlı
             // okunuyor, böylece hangi cihazdan gönderilirse gönderilsin admin
             // panelinde anında görünür.
-            if (!reportsUnsubscribe) reportsUnsubscribe = dataStore.collection('reports').orderBy('timestamp', 'desc').onSnapshot(snapshot => {
+            if (currentUser === ADMIN_USER && !reportsUnsubscribe) reportsUnsubscribe = dataStore.collection('reports').orderBy('timestamp', 'desc').onSnapshot(snapshot => {
                 db.reports = [];
                 snapshot.forEach(doc => db.reports.push({ id: doc.id, ...doc.data() }));
                 if (currentUser === ADMIN_USER) renderAdminPanel();
@@ -5033,10 +5037,12 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             const picker = document.getElementById('libertagAppIconPicker');
             const choices = document.getElementById('libertagAppIconChoices');
             const applyButton = document.getElementById('profilePlusApply');
+            const verifiedApplyButton = document.getElementById('profileVerifiedApply');
             const ownPlusUntil = Number(db.users?.[currentUser]?.plusUntil || 0);
             const ownExpiryText = ownPlusUntil > 0 ? ' · Bitiş: ' + new Date(ownPlusUntil).toLocaleString('tr-TR') : '';
             if (status) status.textContent = member ? 'LIBERTAG Plus üyeliğin etkin. Yeni simge ailesinden 16 renk temasından birini seç.' + ownExpiryText : 'Özel özellikler ve üyelik başvurusu.';
             if (applyButton) applyButton.style.display = member ? 'none' : '';
+            if (verifiedApplyButton) verifiedApplyButton.style.display = db.users?.[currentUser]?.verified === true ? 'none' : '';
             if (picker) picker.style.display = member ? '' : 'none';
             const selected = db.users?.[currentUser]?.appIconPreset || 'violet';
             applyLibertagAppIcon(member ? selected : 'violet');
@@ -5088,6 +5094,169 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             if (Number(input.value) > Number(input.max)) input.value = input.max;
             if (Number(input.value) < 1) input.value = '1';
         }
+        let activeMembershipApplicationType = null;
+
+        function openMembershipApplication(type) {
+            if (!currentUser || !authService.currentUser?.id) return showToast('Başvuru göndermek için giriş yapmalısın.', 'error');
+            if (!['plus', 'verified'].includes(type)) return;
+            activeMembershipApplicationType = type;
+            const plus = type === 'plus';
+            const title = document.getElementById('membershipApplicationTitle');
+            const hint = document.getElementById('membershipApplicationHint');
+            const reason = document.getElementById('membershipApplicationReason');
+            const link = document.getElementById('membershipApplicationUrl');
+            const feedback = document.getElementById('membershipApplicationFeedback');
+            if (title) title.textContent = plus ? 'LIBERTAG Plus Başvurusu' : 'Mavi Tik Başvurusu';
+            if (hint) hint.textContent = plus
+                ? 'Plus üyeliği için başvurunu yönetim ekibine ilet. Başvurun incelenip uygulama içindeki yönetim panelinden sonuçlandırılır.'
+                : 'Mavi tik için hesabının neden doğrulanması gerektiğini açıkla. Varsa hesabınla ilgili herkese açık bir bağlantı ekleyebilirsin.';
+            if (reason) reason.value = '';
+            if (link) link.value = '';
+            if (feedback) feedback.textContent = '';
+            const overlay = document.getElementById('membershipApplicationOverlay');
+            if (overlay) overlay.style.display = 'flex';
+        }
+
+        function closeMembershipApplication() {
+            const overlay = document.getElementById('membershipApplicationOverlay');
+            if (overlay) overlay.style.display = 'none';
+            activeMembershipApplicationType = null;
+        }
+
+        async function submitMembershipApplication() {
+            if (!currentUser || !authService.currentUser?.id || !activeMembershipApplicationType) {
+                return showToast('Başvuru oturumu bulunamadı. Tekrar giriş yap.', 'error');
+            }
+            const reasonEl = document.getElementById('membershipApplicationReason');
+            const linkEl = document.getElementById('membershipApplicationUrl');
+            const feedback = document.getElementById('membershipApplicationFeedback');
+            const reason = String(reasonEl?.value || '').trim();
+            const rawLink = String(linkEl?.value || '').trim();
+            if (reason.length < 30) return showToast('Başvuru açıklaması en az 30 karakter olmalı.', 'error');
+            if (reason.length > 1000) return showToast('Başvuru açıklaması çok uzun.', 'error');
+            let referenceUrl = null;
+            if (rawLink) {
+                try {
+                    const parsed = new URL(rawLink);
+                    if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('invalid');
+                    referenceUrl = parsed.href;
+                } catch (_) { return showToast('Bağlantı http:// veya https:// ile başlamalı.', 'error'); }
+            }
+            try {
+                if (feedback) feedback.textContent = 'Başvurun gönderiliyor…';
+                await backendReady;
+                const { error } = await supabaseClient.from('libertag_applications').insert({
+                    auth_uid: authService.currentUser.id,
+                    username: currentUser,
+                    application_type: activeMembershipApplicationType,
+                    reason,
+                    reference_url: referenceUrl,
+                    status: 'pending'
+                });
+                if (error) {
+                    if (error.code === '23505') throw Object.assign(new Error('Bu başvuru türü için zaten bekleyen bir başvurun var.'), { code: error.code });
+                    throw error;
+                }
+                closeMembershipApplication();
+                showToast('Başvurun yönetime gönderildi. Sonucu uygulama içinden takip edebilirsin.', 'success');
+            } catch (e) {
+                console.error('Üyelik başvurusu gönderilemedi:', e);
+                if (feedback) feedback.textContent = e.message || 'Başvuru gönderilemedi.';
+                showToast(e.code === '23505' ? 'Bu başvuru türü için zaten bekleyen bir başvurun var.' : 'Başvuru gönderilemedi: ' + (e.message || e.code || 'Supabase hatası'), 'error');
+            }
+        }
+
+        async function renderAdminMembershipApplications() {
+            const box = document.getElementById('adminMembershipApplications');
+            if (!box || !isAdminSession()) return;
+            box.innerHTML = '<div class="forever-plus-empty">Başvurular yükleniyor…</div>';
+            try {
+                await backendReady;
+                const { data, error } = await supabaseClient.from('libertag_applications')
+                    .select('id,username,application_type,reason,reference_url,created_at')
+                    .eq('status', 'pending')
+                    .order('created_at', { ascending: true })
+                    .limit(100);
+                if (error) throw error;
+                const applications = Array.isArray(data) ? data : [];
+                if (!applications.length) {
+                    box.innerHTML = '<div class="forever-plus-empty">Bekleyen başvuru bulunmuyor.</div>';
+                    return;
+                }
+                box.innerHTML = applications.map(app => {
+                    const typeLabel = app.application_type === 'plus' ? 'LIBERTAG Plus' : 'Mavi Tik';
+                    const created = app.created_at ? new Date(app.created_at).toLocaleString('tr-TR') : 'Tarih bilinmiyor';
+                    const url = app.reference_url && /^https?:\/\//i.test(app.reference_url)
+                        ? '<a href="' + escapeHTML(app.reference_url) + '" target="_blank" rel="noopener noreferrer">Bağlantıyı aç</a>' : '';
+                    return '<div style="border:1px solid var(--border);border-radius:14px;padding:13px;margin:10px 0;background:var(--bg-surface);">'
+                        + '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;"><strong>@' + escapeHTML(app.username) + ' · ' + typeLabel + '</strong><small style="color:var(--text-muted);">' + escapeHTML(created) + '</small></div>'
+                        + '<p style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:.86rem;line-height:1.5;margin:10px 0;">' + escapeHTML(app.reason || '') + '</p>'
+                        + (url ? '<div style="margin-bottom:10px;font-size:.82rem;">' + url + '</div>' : '')
+                        + '<div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="btn" style="width:auto;" onclick="reviewMembershipApplication(' + safeJsArg(app.id) + ',\'approve\')"><i class="fa-solid fa-check"></i> Onayla</button><button type="button" class="btn btn-outline" style="width:auto;" onclick="reviewMembershipApplication(' + safeJsArg(app.id) + ',\'reject\')"><i class="fa-solid fa-xmark"></i> Reddet</button></div>'
+                        + '</div>';
+                }).join('');
+            } catch (e) {
+                console.error('Başvuru kuyruğu yüklenemedi:', e);
+                box.innerHTML = '<div class="forever-plus-empty">Başvuru kuyruğu yüklenemedi: ' + escapeHTML(e.message || e.code || 'Supabase hatası') + '</div>';
+            }
+        }
+
+        async function reviewMembershipApplication(applicationId, decision) {
+            if (!isAdminSession()) return showToast('Bu işlem yalnızca A_UR_A_XX içindir.', 'error');
+            if (!['approve', 'reject'].includes(decision)) return;
+            try {
+                await backendReady;
+                const { data: application, error: readError } = await supabaseClient.from('libertag_applications')
+                    .select('id,username,application_type,status')
+                    .eq('id', applicationId)
+                    .eq('status', 'pending')
+                    .maybeSingle();
+                if (readError) throw readError;
+                if (!application) return showToast('Başvuru bulunamadı veya daha önce incelenmiş.', 'error');
+
+                if (decision === 'approve' && application.application_type === 'plus') {
+                    const { error } = await supabaseClient.rpc('aurax_admin_set_plus_member', {
+                        p_username: application.username, p_enabled: true,
+                        p_duration_value: 30, p_duration_unit: 'days'
+                    });
+                    if (error) throw error;
+                    const { data: userRow, error: userError } = await supabaseClient.from('users')
+                        .select('id,data').eq('id', application.username).maybeSingle();
+                    if (!userError && userRow?.data) db.users[userRow.id] = userRow.data;
+                } else if (decision === 'approve' && application.application_type === 'verified') {
+                    await dataStore.collection('users').doc(application.username).update({ verified: true });
+                    if (db.users[application.username]) db.users[application.username].verified = true;
+                }
+
+                const nextStatus = decision === 'approve' ? 'approved' : 'rejected';
+                const { data: updated, error: updateError } = await supabaseClient.from('libertag_applications')
+                    .update({ status: nextStatus, reviewed_at: new Date().toISOString(), reviewed_by: ADMIN_USER })
+                    .eq('id', applicationId).eq('status', 'pending').select('id').maybeSingle();
+                if (updateError) throw updateError;
+                if (!updated) throw new Error('Başvuru başka bir yönetici tarafından daha önce işlenmiş.');
+
+                try {
+                    await sendNotification(
+                        application.username,
+                        'membership_application',
+                        decision === 'approve'
+                            ? (application.application_type === 'plus' ? 'LIBERTAG Plus başvurun onaylandı. 30 günlük Plus üyeliğin açıldı.' : 'Mavi Tik başvurun onaylandı. Profilin artık doğrulanmış olarak görünüyor.')
+                            : 'Üyelik başvurun incelendi ancak şu aşamada onaylanmadı.',
+                        { title: decision === 'approve' ? 'Başvurun onaylandı' : 'Başvurun sonuçlandı', timestamp: Date.now() }
+                    );
+                } catch (notificationError) {
+                    console.warn('Başvuru sonucu bildirimi gönderilemedi:', notificationError);
+                }
+                showToast(decision === 'approve' ? 'Başvuru onaylandı.' : 'Başvuru reddedildi.', 'success');
+                if (application.application_type === 'plus') renderAdminPlusMembers();
+                renderAdminMembershipApplications();
+                if (application.username === currentUser) renderPlusProfileControls();
+            } catch (e) {
+                console.error('Başvuru işlemi başarısız:', e);
+                showToast('Başvuru işlemi başarısız: ' + (e.message || e.code || 'Supabase hatası'), 'error');
+            }
+        }
+
         function renderAdminPlusMembers() {
             const list = document.getElementById('adminPlusMembersList');
             if (!list || !isAdminSession()) return;
@@ -5835,8 +6004,10 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             try {
                 await dataStore.collection('reports').add({
                     reportedUser: username,
-                    reportedBy: username,
-                    reporter: username,
+                    reportedBy: currentUser,
+                    reporter: currentUser,
+                    createdBy: currentUser,
+                    authUid: authService.currentUser?.id || null,
                     author: currentUser,
                     text: String(text || '').slice(0, 3000),
                     roomName: roomName || null,
@@ -6830,7 +7001,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                                     ? `<div class="post-menu-wrap"><button class="post-menu-btn" onclick="togglePostMenu(${safeJsArg(post.id)})"><i class="fa-solid fa-ellipsis"></i></button><div class="post-menu" id="postMenu_${post.id}"><button onclick="togglePinPost(${safeJsArg(post.id)})"><i class="fa-solid fa-thumbtack"></i> ${post.pinned ? 'Sabitlemeyi Kaldır' : 'Gönderiyi Sabitle'}</button><button onclick="togglePostAd(${safeJsArg(post.id)})"><i class="fa-solid fa-bullhorn"></i> ${post.isAd ? 'Reklam İşaretini Kaldır' : 'Reklam Olarak İşaretle'}</button><button onclick="togglePostOffline(${safeJsArg(post.id)})"><i class="fa-solid fa-cloud-arrow-down"></i> ${post.offlineAvailable ? 'Çevrimdışını Kaldır' : 'Çevrimdışına Gönder'}</button><button class="danger" onclick="deletePost(${safeJsArg(post.id)})"><i class="fa-solid fa-trash"></i> Gönderiyi Sil</button><button class="danger" onclick="banPostAuthor(${safeJsArg(post.author)})"><i class="fa-solid fa-ban"></i> Kullanıcıyı Banla</button></div></div>`
                                     : (post.author === currentUser
                                         ? `<div class="post-menu-wrap"><button class="post-menu-btn" onclick="togglePostMenu(${safeJsArg(post.id)})"><i class="fa-solid fa-ellipsis"></i></button><div class="post-menu" id="postMenu_${post.id}">${isPlusMember() ? `<button onclick="togglePinPost(${safeJsArg(post.id)})"><i class="fa-solid fa-thumbtack"></i> ${post.pinned ? 'Sabitlemeyi Kaldır' : 'Gönderiyi En Üste Taşı'}</button>` : ''}<button onclick="editPost(${safeJsArg(post.id)})"><i class="fa-solid fa-pen"></i> Gönderiyi Düzenle</button><button class="danger" onclick="deletePost(${safeJsArg(post.id)})"><i class="fa-solid fa-trash"></i> Gönderiyi Sil</button></div></div>`
-                                        : '')}
+                                        : '<div class="post-menu-wrap"><button class="post-menu-btn" onclick="togglePostMenu(' + safeJsArg(post.id) + ')" aria-label="Gönderi seçenekleri"><i class="fa-solid fa-ellipsis"></i></button><div class="post-menu" id="postMenu_' + escapeHTML(String(post.id)) + '"><button class="danger" onclick="startPostReport(' + safeJsArg(post.id) + ')"><i class="fa-solid fa-flag"></i> Gönderiyi Şikayet Et</button></div></div>')}
                             </div>
                         </div>
                         <div class="post-text">${escapeHTML(post.text)} ${postEditedTag}</div>
@@ -6857,6 +7028,34 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 `;
             });
             if (renderVersion === feedRenderVersion) feed.innerHTML = feedHtml;
+        }
+
+        function startPostReport(postId) {
+            const post = (db.posts || []).find(item => String(item.id) === String(postId));
+            if (!post) return showToast('Gönderi bulunamadı.', 'error');
+            if (post.author === currentUser) return showToast('Kendi gönderini şikayet edemezsin.', 'error');
+            targetActionMsg = {
+                source: 'post',
+                author: post.author,
+                text: String(post.text || ''),
+                postId: String(post.id),
+                id: String(post.id),
+                roomName: null
+            };
+            document.querySelectorAll('.post-menu.show').forEach(el => el.classList.remove('show'));
+            openReportTypeSheet();
+        }
+
+        function startRoomMessageReport(msgId) {
+            const room = activeRoomData;
+            const isMember = Array.isArray(room?.members) && room.members.includes(currentUser);
+            if (!room || !activeRoom || (!isMember && !isRoomAdmin(room))) return showToast('Şikayet göndermek için oda üyesi olmalısın.', 'error');
+            const message = (room.messages || []).find(item => String(item.id) === String(msgId));
+            if (!message) return showToast('Mesaj bulunamadı.', 'error');
+            if (message.author === currentUser) return showToast('Kendi mesajını şikayet edemezsin.', 'error');
+            targetActionMsg = { ...message, id: String(message.id), source: 'room_message', roomName: activeRoom };
+            document.querySelectorAll('.msg-menu.show').forEach(el => el.classList.remove('show'));
+            openReportTypeSheet();
         }
 
         function togglePostMenu(postId) {
@@ -8274,6 +8473,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 const quickReplyMenu = `<div class="msg-menu-reaction-block"><div class="msg-menu-reaction-title">Emoji ile yanıtla</div><div class="msg-menu-reactions">${getQuickEmojis().map(e => `<button type="button" aria-label="${escapeHTML(e)} ile yanıtla" title="${escapeHTML(e)}" onclick="toggleMessageReaction(${safeJsArg(m.id)},${safeJsArg(e)})">${e}</button>`).join('')}</div></div>`;
                 let menuItems = quickReplyMenu + `<button onclick="shareRoomMessage(${safeJsArg(m.id)})"><i class="fa-solid fa-share-nodes"></i> Paylaş</button><button onclick="copyChatMessage(${safeJsArg(m.id)})"><i class="fa-regular fa-copy"></i> Kopyala</button><button onclick="msgReply(${safeJsArg(m.id)})"><i class="fa-solid fa-reply"></i> Yanıtla</button>`
                     + (me ? `<button onclick="msgEdit(${safeJsArg(m.id)})"><i class="fa-solid fa-pen"></i> Düzenle</button><button class="danger" onclick="msgDeleteOwn(${safeJsArg(m.id)})"><i class="fa-solid fa-trash"></i> Sil</button>` : '')
+                    + (!me ? '<button class="danger" onclick="startRoomMessageReport(' + safeJsArg(m.id) + ')"><i class="fa-solid fa-flag"></i> Şikayet Et</button>' : '')
                     + (roomIsAdmin ? (r.pinnedMessageId === m.id
                         ? `<button onclick="unpinRoomMessage()"><i class="fa-solid fa-thumbtack"></i> Sabitlemeyi Kaldır</button>`
                         : `<button onclick="pinRoomMessage(${safeJsArg(m.id)})"><i class="fa-solid fa-thumbtack"></i> Sabitle</button>`) : '')
@@ -9746,17 +9946,19 @@ function openRoomThemePanel() {
             dataStore.collection('rooms').doc(activeRoom).update({members}).then(()=>{closeActionSheet();showToast("Kullanıcı odadan çıkarıldı.");});
         }
 
-        // "Yöneticiye Şikayet Et" artık doğrudan göndermez; önce şikayet türünü sorar (Task 5).
+        function openReportTypeSheet() {
+            const overlay = document.getElementById('reportTypeSheetOverlay');
+            if (!overlay) return;
+            overlay.classList.add('show');
+            setTimeout(() => document.getElementById('reportTypeSheet')?.classList.add('show'), 10);
+        }
+
+        // Yönetim menüsünden gelen rapor da ortak şikayet formuna gider.
         function actionReport() {
             if (!targetActionMsg) return;
-            // İlk sayfayı (Engelle/Sil/At/Şikayet) kapatıyoruz ama targetActionMsg'i SIFIRLAMIYORUZ,
-            // çünkü ikinci adımda (şikayet türü seçimi) hâlâ ihtiyacımız var.
-            document.getElementById('actionSheet').classList.remove('show');
-            setTimeout(() => { document.getElementById('actionSheetOverlay').classList.remove('show'); }, 250);
-            setTimeout(() => {
-                document.getElementById('reportTypeSheetOverlay').classList.add('show');
-                setTimeout(() => { document.getElementById('reportTypeSheet').classList.add('show'); }, 10);
-            }, 260);
+            document.getElementById('actionSheet')?.classList.remove('show');
+            setTimeout(() => document.getElementById('actionSheetOverlay')?.classList.remove('show'), 250);
+            setTimeout(openReportTypeSheet, 260);
         }
 
         function closeReportTypeSheet() {
@@ -9768,11 +9970,21 @@ function openRoomThemePanel() {
         async function submitReport(reportType) {
             if (!targetActionMsg) return closeReportTypeSheet();
             try {
+                await backendReady;
+                const authUid = String(authService.currentUser?.id || '');
+                if (!currentUser || !authUid) throw Object.assign(new Error('Oturum doğrulanamadı. Yeniden giriş yapıp deneyin.'), { code: 'auth-not-ready' });
+                const source = targetActionMsg.source === 'post' ? 'post' : 'room_message';
                 await dataStore.collection('reports').add({
                     reportedUser: targetActionMsg.author,
-                    text: targetActionMsg.text,
-                    roomName: activeRoom,
+                    text: String(targetActionMsg.text || ''),
+                    roomName: source === 'room_message' ? (targetActionMsg.roomName || activeRoom || null) : null,
                     reporter: currentUser,
+                    reportedBy: currentUser,
+                    createdBy: currentUser,
+                    authUid,
+                    contentType: source,
+                    contentId: String(source === 'post' ? (targetActionMsg.postId || targetActionMsg.id || '') : (targetActionMsg.id || '')),
+                    source: source === 'post' ? 'discover_post' : 'room_message',
                     reportType,
                     timestamp: Date.now()
                 });
@@ -9881,6 +10093,7 @@ function openRoomThemePanel() {
             // Kısıtlanan kullanıcılar paneli şikayet listesinden bağımsız olarak güncellensin.
             renderRestrictedUsersPanel();
             renderAdminPlusMembers();
+            renderAdminMembershipApplications();
 
             const container = document.getElementById('adminReportsContainer');
             container.innerHTML = '';
