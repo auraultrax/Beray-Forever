@@ -4955,7 +4955,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             const chosen = LIBERTAG_APP_ICONS.find(x => x.id === preset) || LIBERTAG_APP_ICONS[0];
             const revision = 'libertag-icons-1';
             const iconSvg = `./icons/${chosen.file}.svg?v=${revision}`;
-            const appleTouchIcon = `./icons/libertag-violet-192.png?v=${revision}`;
+            const appleTouchIcon = `./icons/forever-${chosen.id}-192.png?v=${revision}`; // iOS ana ekran kısayolları için mevcut PNG varyantını koru.
             document.querySelector('link[rel="icon"]')?.setAttribute('href', iconSvg);
             document.querySelector('link[rel="shortcut icon"]')?.setAttribute('href', iconSvg);
             document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute('href', appleTouchIcon);
