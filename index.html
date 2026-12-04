@@ -1653,6 +1653,17 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
 .status-heart-flight{position:absolute;bottom:14vh;display:block;font-size:var(--heart-size,26px);line-height:1;font-weight:900;color:transparent;background:linear-gradient(135deg,var(--primary),var(--accent));-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 4px 9px rgba(236,72,153,.34));animation:statusHeartFly 2.1s cubic-bezier(.18,.72,.26,1) forwards;will-change:transform,opacity}
 @keyframes statusHeartFly{0%{opacity:0;transform:translate3d(0,0,0) scale(.35) rotate(0deg)}12%{opacity:1;transform:translate3d(0,-7px,0) scale(1.15) rotate(0deg)}100%{opacity:0;transform:translate3d(var(--heart-drift,0px),-62vh,0) scale(1.5) rotate(var(--heart-rotate,0deg))}}
 @media(prefers-reduced-motion:reduce){.status-heart-flight{animation-duration:.01ms}}
+
+/* Oda sekmeleri tek bir birleşik şerit; önceki tam boyutları korunur. */
+.room-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:0;overflow:hidden;border-radius:14px}
+.room-tab-btn{min-width:0;min-height:60px;padding:16px 10px;font-size:1.05rem;line-height:1.25;white-space:normal}
+.room-tab-btn:not(:last-child){border-right:1px solid var(--border)}
+.room-tab-content{padding:2.5rem 1.5rem 2rem}
+.room-form-card{padding:2.5rem 2rem;max-width:460px}
+.room-form-card h2{font-size:1.35rem}
+.room-form-card>.fa-solid,.room-form-card>.fa-plus-circle{font-size:2.8rem;margin-bottom:1rem}
+.room-header-more-btn,.room-header-exit-btn{height:44px;font-size:.9rem}
+.room-header-more-menu button{min-height:48px;padding:12px 14px;font-size:.95rem}
 </style>
 </head>
 <body>
@@ -6149,6 +6160,21 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
         // Sayfa yenilense/uygulama kapanıp açılsa bile, "Çık" düğmesine
         // basılmadığı sürece kullanıcı en son bulunduğu odaya otomatik döner.
         async function tryResumeActiveRoom() {
+            // Paylaşılan oda bağlantısı, cihazda saklanan son odadan önceliklidir.
+            const inviteRoom = new URLSearchParams(location.search).get('room');
+            if (inviteRoom) {
+                switchView('odalar');
+                const selection = document.getElementById('roomSelectionArea');
+                const chat = document.getElementById('roomChatArea');
+                if (selection) selection.style.display = 'block';
+                if (chat) chat.style.display = 'none';
+                selectRoomTab('join');
+                const input = document.getElementById('joinRoomInvite');
+                if (input) input.value = inviteRoom;
+                showToast('Oda daveti açıldı. Katılmak için oda şifresini gir.');
+                return;
+            }
+
             const savedRoom = localStorage.getItem('aurax_active_room');
             if (!savedRoom) return;
             try {
@@ -9973,18 +9999,46 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             return added;
         }
 
-        function notifyRoomMembers(roomName, msg) {
-            if (!activeRoomData) return;
-            const authorName = db.users[msg.author]?.displayName || msg.author;
-            const preview = (msg.text && msg.text.length) ? msg.text.slice(0, 60) : (msg.img ? 'bir görsel gönderdi' : 'mesaj gönderdi');
-            if (msg.replyTo?.author && msg.replyTo.author !== msg.author) {
-                sendNotification(msg.replyTo.author, 'room_reply', `${authorName}, "${roomName}" odasında size yanıt verdi.`, { roomId: roomName, messageId: msg.id, replyToId: msg.replyTo.id }).catch(console.error);
-                return;
+        async function notifyRoomMembers(roomName, msg) {
+            const room = activeRoom === roomName && activeRoomData
+                ? activeRoomData
+                : (db.rooms && db.rooms[roomName]) || null;
+            if (!room) {
+                console.error('Mesaj bildirimi için oda kaydı bulunamadı:', roomName);
+                return { sent: 0, failed: 0 };
             }
-            const members = Array.isArray(activeRoomData.members) ? activeRoomData.members : [];
-            members.forEach(member => {
-                if (member !== msg.author) sendNotification(member, 'roommsg', `${authorName}, "${roomName}" odasına yazdı: "${preview}"`, { roomId: roomName, messageId: msg.id }).catch(console.error);
+
+            const authorName = db.users[msg.author]?.displayName || msg.author;
+            const preview = (msg.text && msg.text.length)
+                ? msg.text.slice(0, 60)
+                : (msg.img ? 'bir görsel gönderdi' : msg.video ? 'bir video gönderdi' : 'mesaj gönderdi');
+
+            // Her oda üyesi bu mesaj için en fazla bir bildirim alır.
+            // Yanıtlanan mesajın sahibine özel tür, diğer üyelere normal oda mesajı gönderilir.
+            const members = Array.isArray(room.members) ? [...new Set(room.members)] : [];
+            const targets = members.filter(member => member && member !== msg.author);
+            const sends = targets.map(member => {
+                const isReplyTarget = msg.replyTo?.author === member;
+                const type = isReplyTarget ? 'room_reply' : 'roommsg';
+                const text = isReplyTarget
+                    ? `${authorName}, "${roomName}" odasında size yanıt verdi.`
+                    : `${authorName}, "${roomName}" odasına yazdı: "${preview}"`;
+                const extra = {
+                    roomId: roomName,
+                    messageId: msg.id,
+                    ...(isReplyTarget ? { replyToId: msg.replyTo.id } : {})
+                };
+                return sendNotification(member, type, text, extra);
             });
+
+            // Fire-and-forget kullanma: 10 mesaj art arda gönderilse de her kayıt tamamlanmadan
+            // mesaj gönderim akışı bitmez; bir alıcının hatası diğer alıcıları durdurmaz.
+            const results = await Promise.allSettled(sends);
+            const failed = results.filter(result => result.status === 'rejected');
+            if (failed.length) {
+                failed.forEach(result => console.error('Oda mesaj bildirimi gönderilemedi:', result.reason));
+            }
+            return { sent: results.length - failed.length, failed: failed.length };
         }
 
         /* --- MESAJ YANITLA / DÜZENLE / SİL / EMOJİ TEPKİ --- */
@@ -10175,17 +10229,38 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             }
         }
         window.addEventListener('DOMContentLoaded',function(){try{const room=new URLSearchParams(location.search).get('room');const input=document.getElementById('joinRoomInvite');if(room&&input){input.value=room;}}catch(_){}});
-async function shareRoomInvite(){
- if(!activeRoom||!activeRoomData)return;
- const u=new URL(location.href);
- u.searchParams.set('room',activeRoom);
- u.searchParams.delete('invite');
- const d={title:'LIBERTAG oda daveti',text:'LIBERTAG odama katılmak için oda şifresini gir:',url:u.toString()};
- if(navigator.share){
-  try{await navigator.share(d);}
-  catch(e){if(e.name!=='AbortError')navigator.clipboard?.writeText(u.toString()).then(()=>showToast('Oda bağlantısı kopyalandı.'));}
- }else navigator.clipboard?.writeText(u.toString()).then(()=>showToast('Oda bağlantısı kopyalandı.'));
-}
+async function shareRoomInvite() {
+            const roomId = String(activeRoomData?.id || activeRoom || '').trim();
+            if (!roomId) return showToast('Oda bağlantısı oluşturulamadı: gerçek oda kimliği bulunamadı.', 'error');
+
+            // Mevcut query/hash kalıntılarını taşımadan uygulamanın gerçek kök adresine oda ID'si ekle.
+            const inviteUrl = new URL('./', location.href);
+            inviteUrl.searchParams.set('room', roomId);
+            const url = inviteUrl.toString();
+            const details = {
+                title: 'LIBERTAG oda daveti',
+                text: 'LIBERTAG odama katılmak için bağlantıyı açıp oda şifresini gir:',
+                url
+            };
+
+            if (navigator.share) {
+                try {
+                    await navigator.share(details);
+                    return;
+                } catch (error) {
+                    if (error?.name === 'AbortError') return;
+                }
+            }
+
+            try {
+                if (!navigator.clipboard?.writeText) throw new Error('Pano erişimi kullanılamıyor.');
+                await navigator.clipboard.writeText(url);
+                showToast('Gerçek oda bağlantısı kopyalandı.', 'success');
+            } catch (error) {
+                console.error('Oda bağlantısı paylaşılamadı:', error);
+                showToast('Oda bağlantısı paylaşılamadı. Tarayıcı paylaşım/pano iznini kontrol edin.', 'error');
+            }
+        }
 async function shareRoomMessage(id){
  const m=(activeRoomData?.messages||[]).find(x=>String(x.id)===String(id));if(!m)return;
  const roomUrl=new URL(location.href);roomUrl.searchParams.set('room',activeRoom);roomUrl.searchParams.delete('invite');
