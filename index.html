@@ -4519,9 +4519,10 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             initPushNotifications(false).catch(err => console.warn('Push başlatılamadı:', err));
         }
 
-        // Yeni bir bildirim geldiğinde: sekme arka plandaysa cihaz bildirimi, açıksa kısa uyarı.
+        // Cihaz bildirimi arka planda yalnızca Supabase Web Push ile gönderilir.
+        // onSnapshot üzerinden ikinci bir Notification.show yapmak aynı mesajı iki kez gösterirdi.
         function announceIncomingNotification(n) {
-            if (document.hidden) { fireBrowserNotification(n); return; }
+            if (document.hidden) return;
             if (n.type === 'roommsg' && n.roomId && n.roomId === activeRoom) return;
             if (n.type === 'room_private' && n.roomId && n.roomId === activeRoom) return;
             showToast(String(n.text || 'Yeni bildirim').slice(0, 140));
