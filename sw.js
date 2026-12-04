@@ -1,4 +1,4 @@
-const CACHE_NAME = 'libertag-v42';
+const CACHE_NAME = 'libertag-v43';
 // Kullanıcının seçtiği uygulama simgesi burada saklanır (sayfa yazar, service worker okur).
 // activate sırasında silinmemesi için CACHE_NAME'den ayrıdır.
 const PREFS_CACHE = 'libertag-prefs';
@@ -22,15 +22,24 @@ self.addEventListener('push', event => {
   const body = data.body || data.text || 'Yeni bildirim';
   const tag = data.tag || ('libertag-' + Date.now());
   const targetUrl = data.url || './';
-  event.waitUntil(self.registration.showNotification(title, {
-    body: String(body).slice(0, 240),
-    icon: './icons/libertag-violet-192.png',
-    badge: './icons/libertag-violet-192.png',
-    tag,
-    renotify: true,
-    requireInteraction: false,
-    data: { targetUrl, roomId: data.roomId || null, postId: data.postId || null, notificationId: data.notificationId || null }
-  }));
+  event.waitUntil((async () => {
+    // Uygulama ekranda görünürken Web Push penceresi gösterme:
+    // açık sekme uygulama içi bildirimi gösterecek; arka planda ise sistem bildirimi gösterilir.
+    const openWindows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const appIsVisible = openWindows.some(client => client.visibilityState === 'visible');
+    if (appIsVisible) return;
+
+    await self.registration.showNotification(title, {
+      body: String(body).slice(0, 240),
+      icon: './icons/libertag-violet-192.png',
+      badge: './icons/libertag-violet-192.png',
+      tag,
+      // Aynı bildirim tekrar ulaşırsa ikinci kez ses/titreşim üretmesin.
+      renotify: false,
+      requireInteraction: false,
+      data: { targetUrl, roomId: data.roomId || null, postId: data.postId || null, notificationId: data.notificationId || null }
+    });
+  })());
 });
 
 self.addEventListener('notificationclick', event => {
