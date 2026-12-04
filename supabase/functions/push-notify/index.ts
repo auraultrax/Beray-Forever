@@ -201,6 +201,7 @@ Deno.serve(async (req) => {
     let sent = 0;
     let failed = 0;
     const staleIds: string[] = [];
+    const invalidIds: string[] = [];
     const failureStatuses: Record<string, number> = {};
     const failureReasons: Record<string, string> = {};
     await Promise.all(subs.map(async (subscriptionRow) => {
@@ -208,23 +209,33 @@ Deno.serve(async (req) => {
         await webpush.sendNotification(subscriptionRow.data.subscription, payloadText, { TTL: 60 * 60 * 24 });
         sent += 1;
       } catch (err) {
+        failed += 1;
         const statusCode = Number((err as { statusCode?: number })?.statusCode || 0);
+        const statusKey = String(statusCode || "unknown");
+        failureStatuses[statusKey] = (failureStatuses[statusKey] || 0) + 1;
+        const rawBody = String((err as { body?: unknown })?.body || (err as Error)?.message || "unknown");
+        const safeBody = rawBody.replace(/https?:\/\/[^\s"'<>]+/gi, "[push endpoint]").slice(0, 180);
+        failureReasons[statusKey] = safeBody;
         if (statusCode === 404 || statusCode === 410) {
           staleIds.push(String(subscriptionRow.id));
+        } else if ([400, 401, 403].includes(statusCode)) {
+          // Push servisinin anahtar/abonelik doğrulamasını geçemeyen endpoint'i tekrar deneme;
+          // kullanıcı uygulamayı açtığında güncel VAPID anahtarıyla yeniden kaydolur.
+          invalidIds.push(String(subscriptionRow.id));
         } else {
-          failed += 1;
-          const statusKey = String(statusCode || "unknown");
-          failureStatuses[statusKey] = (failureStatuses[statusKey] || 0) + 1;
-          const rawBody = String((err as { body?: unknown })?.body || (err as Error)?.message || "unknown");
-          const safeBody = rawBody.replace(/https?:\/\/[^\s"'<>]+/gi, "[push endpoint]").slice(0, 180);
-          failureReasons[statusKey] = safeBody;
           console.warn("Web Push provider response:", statusCode, safeBody);
         }
       }
     }));
 
     if (staleIds.length) await admin.from("push_tokens").delete().in("id", staleIds);
-    return json({ ok: true, sent, failed, removedExpired: staleIds.length, failureStatuses, failureReasons });
+    if (invalidIds.length) await admin.from("push_tokens").delete().in("id", invalidIds);
+    return json({
+      ok: true, sent, failed,
+      removedExpired: staleIds.length,
+      removedInvalid: invalidIds.length,
+      failureStatuses, failureReasons,
+    });
   } catch (error) {
     console.error("push-notify failed", error);
     return json({ error: error instanceof Error ? error.message : "Push bildirimi gönderilemedi." }, 500);
