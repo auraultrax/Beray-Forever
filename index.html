@@ -1028,7 +1028,7 @@ button {
 input, textarea, select {
     font-size: 16px;
 }
-
+</style>
 <style id="aurax-media-responsive-patch">
 /* Forever - çoklu görsel + tüm ekranlarda dengeli yeniden boyutlandırma */
 .composer-tools { flex-wrap: wrap; gap: 10px; }
@@ -1151,8 +1151,8 @@ input, textarea, select, button { max-width:100%; }
 /* Telefonlarda okunaklı yazı ve düzgün ölçekleme. Yalnızca görünümü etkiler, işlevlere dokunmaz. */
 html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
 @media (max-width: 800px) {
-    html { font-size:clamp(16px, 4.3vw, 19px); }
-    body { font-size:1rem; line-height:1.5; }
+    html { font-size:clamp(14px, 3.7vw, 15.5px); }
+    body { font-size:.96rem; line-height:1.48; }
     input, textarea, select { font-size:16px !important; }
     .username-tag, .room-member-tag, .msg-edited-tag, .media-count-note { font-size:.82rem !important; }
     .lider-badge, .pin-badge, .report-tag { font-size:.75rem !important; }
@@ -1500,6 +1500,92 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
 .comment-like-btn.liked{border-color:#fb718566;color:#fb7185;background:#fb71851a}
 .comment-like-count{font-variant-numeric:tabular-nums;min-width:10px}
 @media(max-width:600px){.libertag-plus-supporters{padding:10px}.libertag-plus-supporter{min-width:175px}.post-follow-btn{padding:5px 8px;font-size:.68rem}}
+</style>
+<style id="libertag-plus-status-and-mobile-polish">
+/* Durum Plus etkileşimleri: kalp, mevcut durum halkasının renk geçişini aynen kullanır. */
+.status-reaction-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.status-like-btn,.status-special-heart-btn{min-height:36px;padding:8px 11px;font-size:.82rem;line-height:1.25}
+.status-special-heart-btn{display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(139,92,246,.5);border-radius:999px;background:rgba(139,92,246,.09);color:var(--text-main);cursor:pointer}
+.status-special-heart-icon{background:linear-gradient(135deg,var(--primary),var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 4px rgba(236,72,153,.22));font-size:1.05rem}
+.status-special-heart-btn.active{border-color:var(--accent);background:rgba(236,72,153,.1)}
+.status-reaction-count{font-size:.72rem;color:var(--text-muted);font-variant-numeric:tabular-nums}
+.status-own-count{font-size:.8rem;color:var(--text-muted)}
+.status-view-author{min-width:0;display:flex;flex-direction:column;gap:3px}
+.status-view-head{min-width:0}
+.status-view-author strong{font-size:.96rem;overflow-wrap:anywhere}
+.status-view-author div{font-size:.74rem;color:var(--text-muted);overflow-wrap:anywhere}
+.status-comments-section{margin-top:15px;padding-top:12px;border-top:1px solid var(--border)}
+.status-comments-title{display:flex;align-items:center;gap:7px;font-size:.86rem;font-weight:800;margin-bottom:9px}
+.status-comments-title span{color:var(--text-muted);font-size:.74rem;font-weight:700}
+.status-comments-list{display:flex;flex-direction:column;gap:8px;max-height:230px;overflow:auto}
+.status-comment-item{min-width:0;padding:9px 11px;border:1px solid var(--border);border-radius:12px;background:var(--bg-base)}
+.status-comment-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.status-comment-head strong{font-size:.76rem;min-width:0;overflow-wrap:anywhere}
+.status-comment-head time{flex:0 0 auto;color:var(--text-muted);font-size:.65rem}
+.status-comment-text{margin-top:4px;font-size:.83rem;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.status-comments-empty{padding:10px 2px;color:var(--text-muted);font-size:.78rem}
+.status-comment-compose{display:flex;align-items:center;gap:8px;margin-top:10px;min-width:0}
+.status-comment-compose .input-box{flex:1;min-width:0;margin:0;padding:10px 12px;font-size:16px}
+.status-comment-compose .btn{flex:0 0 40px;width:40px;padding:8px;min-height:40px}
+.status-comment-compose .btn:disabled{opacity:.55;cursor:wait}
+.status-plus-locked{margin-top:10px;padding:9px 11px;border:1px solid rgba(139,92,246,.25);border-radius:12px;background:rgba(139,92,246,.07);color:var(--text-muted);font-size:.74rem;line-height:1.4}
+.status-plus-locked i{color:var(--primary);margin-right:5px}
+.status-render-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}
+.status-view-text{font-size:.92rem;line-height:1.5;overflow-wrap:anywhere}
+@media(max-width:800px){
+  html{font-size:clamp(14px,3.7vw,15.5px)}
+  body{font-size:.96rem;line-height:1.48}
+  .main-content{padding-left:9px;padding-right:9px}
+  .header-sticky{font-size:1.08rem;padding: .85rem 1rem}
+  .composer{padding: .95rem}
+  .composer textarea{font-size:.94rem;line-height:1.5}
+  .post-card{padding:1rem .9rem}
+  .post-user{gap:8px;min-width:0}
+  .post-user-info{min-width:0}
+  .post-user-name{font-size:.94rem;line-height:1.3;gap:4px;flex-wrap:wrap}
+  .username-tag,.post-time{font-size:.72rem}
+  .post-text{font-size:.94rem;line-height:1.52}
+  .post-actions{gap:14px;flex-wrap:wrap}
+  .action-item{font-size:.86rem;gap:6px}
+  .comments-area{padding:11px;margin-top:11px}
+  .comment-box{padding-bottom:8px;margin-bottom:9px}
+  .comment-header{font-size:.82rem;line-height:1.35}
+  .comment-text,.reply-container{font-size:.86rem;line-height:1.45}
+  .comment-input-row{gap:7px}
+  .comment-input-row .input-box{font-size:16px}
+  .room-tab-btn{font-size:.9rem;padding:12px 8px}
+  .room-tab-content{padding:1.4rem .8rem}
+  .chat-msg .msg-bubble,.msg-bubble{font-size:.92rem!important;line-height:1.45}
+  .msg-menu-btn{font-size:.9rem!important}
+  .msg-reactions{gap:5px!important}
+  .reaction-pill{font-size:.82rem!important;padding:4px 8px!important}
+  .msg-menu button{font-size:.86rem;padding:8px 10px}
+  .aura-status-name{font-size:.68rem}
+  .aura-status-sub{font-size:.59rem}
+  .status-view-card{padding:13px}
+  .status-view-text{font-size:.9rem;line-height:1.48}
+  .status-view-media{max-height:340px}
+  .status-comment-text{font-size:.8rem}
+  .status-comment-compose{gap:6px}
+  .status-comment-compose .input-box{font-size:16px!important}
+  .libertag-plus-supporter-heading{font-size:.78rem}
+  .feed-section-heading{font-size:.82rem}
+  .post-ad-badge,.plus-boost-badge{font-size:.62rem}
+  .view-section h1{font-size:1.3rem}
+  .view-section h2{font-size:1.12rem}
+  .view-section h3{font-size:1rem}
+  .main-content,.view-section,.post-card,.composer,.comments-area,.status-view-card{min-width:0;max-width:100%}
+  .post-card,.comment-box,.status-view-card,.status-comment-item{overflow-wrap:anywhere;word-break:normal}
+  .post-user-info,.post-header>*,.comment-input-row>*{min-width:0}
+}
+@media(max-width:390px){
+  .post-card{padding:.88rem .78rem}
+  .post-actions{gap:11px}
+  .action-item{font-size:.82rem}
+  .status-reaction-row{gap:6px}
+  .status-like-btn,.status-special-heart-btn{padding:7px 9px;font-size:.76rem}
+  .main-content{padding-left:7px;padding-right:7px}
+}
 </style>
 </head>
 <body>
@@ -6812,9 +6898,38 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             const video = isSafeMediaUrl(item.video) ? `<video class="status-video" src="${escapeHTML(item.video)}" controls playsinline preload="metadata"></video>` : '';
             const likes = Array.isArray(item.likes) ? item.likes : [];
             const liked = likes.includes(currentUser);
-            const likeBtn = username !== currentUser ? `<button type="button" class="status-like-btn ${liked ? 'liked' : ''}" onclick="toggleStatusLike(${safeJsArg(username)})"><i class="fa-${liked ? 'solid' : 'regular'} fa-heart"></i> ${liked ? 'Beğendin' : 'Beğen'} · ${likes.length}</button>` : `<div style="font-size:.82rem;color:var(--text-muted);">❤️ ${likes.length} beğeni</div>`;
+            const specialHearts = Array.isArray(item.specialHearts) ? item.specialHearts : [];
+            const hasSpecialHeart = specialHearts.includes(currentUser);
+            const comments = Array.isArray(item.comments) ? item.comments : [];
+            const ownerArg = safeJsArg(username);
+            const likeBtn = username !== currentUser
+                ? `<button type="button" class="status-like-btn ${liked ? 'liked' : ''}" onclick="toggleStatusLike(${ownerArg})"><i class="fa-${liked ? 'solid' : 'regular'} fa-heart"></i> ${liked ? 'Beğendin' : 'Beğen'} · ${likes.length}</button>`
+                : `<div class="status-own-count">❤️ ${likes.length} beğeni</div>`;
+            const specialHeartBtn = username !== currentUser && isPlusMember()
+                ? `<button type="button" class="status-special-heart-btn ${hasSpecialHeart ? 'active' : ''}" onclick="toggleStatusSpecialHeart(${ownerArg})" aria-label="Özel kalp gönder"><i class="fa-solid fa-heart status-special-heart-icon"></i><span>${hasSpecialHeart ? 'Özel kalp gönderildi' : 'Özel kalp'}</span><span class="status-reaction-count">${specialHearts.length}</span></button>`
+                : '';
+            const commentsHtml = comments.map(comment => {
+                const commentAuthor = String(comment?.author || '');
+                const commentName = escapeHTML(userDisplayName(commentAuthor));
+                const commentText = escapeHTML(String(comment?.text || ''));
+                const commentTime = comment?.createdAt ? `<time>${timeAgo(Number(comment.createdAt))}</time>` : '';
+                return `<div class="status-comment-item"><div class="status-comment-head"><strong>${commentName} ${userBadges(commentAuthor)}</strong>${commentTime}</div><div class="status-comment-text">${commentText}</div></div>`;
+            }).join('');
+            const commentComposer = username === currentUser ? ''
+                : isPlusMember()
+                    ? `<div class="status-comment-compose"><input id="statusCommentInput" class="input-box" type="text" maxlength="280" placeholder="Duruma yorum yaz..."><button type="button" class="btn" onclick="addStatusComment(${ownerArg})" aria-label="Yorum gönder"><i class="fa-solid fa-paper-plane"></i></button></div>`
+                    : `<div class="status-plus-locked"><i class="fa-solid fa-gem"></i> Durumlara yorum yapmak ve özel kalp göndermek Plus üyelerine özeldir.</div>`;
             const deleteBtn = username === currentUser ? `<div class="status-delete-row"><button class="btn btn-danger" onclick="deleteOwnStatus()"><i class="fa-solid fa-trash"></i> Durumu Sil</button></div>` : '';
-            document.getElementById('statusViewBody').innerHTML = `<div class="status-view-head">${renderUserAvatar(username)}<div><strong>${escapeHTML(rawName)}</strong><div style="color:var(--text-muted);font-size:.8rem;">@${escapeHTML(username)} · ${timeAgo(Number(item.createdAt||Date.now()))}</div></div></div><div class="status-view-text">${escapeHTML(item.text || '')}</div>${media}${video}<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;">${likeBtn}</div>${deleteBtn}`;
+            document.getElementById('statusViewBody').innerHTML = `
+                <div class="status-view-head">${renderUserAvatar(username)}<div class="status-view-author"><strong>${escapeHTML(rawName)}</strong><div>@${escapeHTML(username)} · ${timeAgo(Number(item.createdAt||Date.now()))}</div></div></div>
+                <div class="status-view-text">${escapeHTML(item.text || '')}</div>${media}${video}
+                <div class="status-reaction-row">${likeBtn}${specialHeartBtn}</div>
+                <section class="status-comments-section" aria-label="Durum yorumları">
+                    <div class="status-comments-title"><i class="fa-regular fa-comment"></i> Yorumlar <span>${comments.length}</span></div>
+                    <div class="status-comments-list">${commentsHtml || '<div class="status-comments-empty">Henüz yorum yok.</div>'}</div>
+                    ${commentComposer}
+                </section>
+                ${deleteBtn}`;
             document.getElementById('statusViewModalOverlay').classList.add('show');
         }
         async function toggleStatusLike(username) {
@@ -6828,6 +6943,45 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             } catch (e) {
                 console.error('Hikâye beğenilemedi:', e);
                 showToast('Hikâye beğenilemedi. Yeni hikâye yetkileri SQL kurulum dosyasını çalıştırdığınızdan emin olun.', 'error');
+            }
+        }
+        async function toggleStatusSpecialHeart(username) {
+            if (!isPlusMember()) return showToast('Özel kalp yalnızca LIBERTAG Plus üyelerine özeldir.', 'error');
+            if (!canViewStatus(username) || username === currentUser) return showToast('Kendi durumuna özel kalp gönderemezsin.', 'error');
+            try {
+                const { data, error } = await supabaseClient.rpc('aurax_toggle_status_special_heart', { p_status_owner: username });
+                if (error) throw error;
+                if (!data || !Array.isArray(data.specialHearts)) throw new Error('Özel kalp yanıtı okunamadı.');
+                if (db.statuses[username]) db.statuses[username].specialHearts = data.specialHearts;
+                openStatusView(username);
+            } catch (e) {
+                console.error('Özel kalp gönderilemedi:', e);
+                showToast(e?.message || 'Özel kalp gönderilemedi. Plus durum özellikleri SQL güncellemesini kontrol edin.', 'error');
+            }
+        }
+        async function addStatusComment(username) {
+            if (!isPlusMember()) return showToast('Durumlara yorum yapmak LIBERTAG Plus üyelerine özeldir.', 'error');
+            if (!canViewStatus(username) || username === currentUser) return showToast('Kendi durumuna yorum yapamazsın.', 'error');
+            const input = document.getElementById('statusCommentInput');
+            const commentText = String(input?.value || '').trim();
+            if (!commentText) return showToast('Yorum boş olamaz.', 'error');
+            if (commentText.length > 280) return showToast('Yorum en fazla 280 karakter olabilir.', 'error');
+            try {
+                const button = input?.parentElement?.querySelector('button');
+                if (button) button.disabled = true;
+                const { data, error } = await supabaseClient.rpc('aurax_add_status_comment', {
+                    p_status_owner: username,
+                    p_text: commentText
+                });
+                if (error) throw error;
+                if (!data || !Array.isArray(data.comments)) throw new Error('Yorum yanıtı okunamadı.');
+                if (db.statuses[username]) db.statuses[username].comments = data.comments;
+                openStatusView(username);
+                showToast('Yorumun duruma eklendi.', 'success');
+            } catch (e) {
+                console.error('Durum yorumu gönderilemedi:', e);
+                showToast(e?.message || 'Yorum gönderilemedi. Plus durum özellikleri SQL güncellemesini kontrol edin.', 'error');
+                if (input) input.focus();
             }
         }
         function closeStatusView() { document.getElementById('statusViewModalOverlay')?.classList.remove('show'); }
