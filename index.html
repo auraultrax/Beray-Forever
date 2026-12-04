@@ -4061,6 +4061,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                     if (typeof renderPlusProfileControls === 'function') renderPlusProfileControls();
                     if (typeof refreshPlusChatMode === 'function') refreshPlusChatMode();
                     if (typeof schedulePlusExpiryRefresh === 'function') schedulePlusExpiryRefresh();
+                    if (typeof renderRoomList === 'function') renderRoomList();
                     loadFeed();
                     // Takip ilişkisi değişince takipçilere özel hikâye şeridini de yenile.
                     if (typeof renderStatusBar === 'function') renderStatusBar();
@@ -8067,6 +8068,8 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                     showToast('Supabase izin vermedi. Supabase DB Rules kontrol edilmeli.', 'error');
                 } else if (e && e.code === 'auth/operation-not-allowed') {
                     showToast('Google/Supabase Authentication etkin değil veya oturum geçersiz.', 'error');
+                } else if (String(e?.message || '').includes('ROOM_LIMIT_REACHED')) {
+                    showToast(roomLimitMessage(), 'error');
                 } else {
                     showToast('Oda oluşturulamadı: ' + (e.message || 'Bilinmeyen hata'), 'error');
                 }
@@ -8079,10 +8082,8 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 const rawRoom = (document.getElementById('joinRoomInvite')?.value || '').trim();
                 const password = document.getElementById('joinRoomPassword')?.value || '';
                 if (!rawRoom) return showToast('Oda adı veya oda bağlantısı girin.', 'error');
-                const requestedRoom = Object.values(db.rooms || {}).find(r => r && (r.id === rawRoom || String(r.displayName || '').toLowerCase() === rawRoom.toLowerCase()));
-                if (!requestedRoom?.members?.includes(currentUser) && getJoinedRoomCount() >= getRoomMembershipLimit()) {
-                    return showToast(roomLimitMessage(), 'error');
-                }
+                // Katılım sınırını Supabase aurax_join_room RPC'si doğrular.
+                // Bağlantı veya görünen oda adı girildiğinde istemci tarafındaki ön kontrol yanlış pozitif vermesin.
                 if (!password) return showToast('Oda şifresi zorunludur.', 'error');
 
                 let roomName = rawRoom;
@@ -8492,7 +8493,11 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 renderRoomList();
             } catch (e) {
                 console.error('Odaya kullanıcı ekleme hatası:', e);
-                showToast(e?.message || 'Kullanıcı odaya eklenemedi.', 'error');
+                if (String(e?.message || '').includes('ROOM_LIMIT_REACHED')) {
+                    showToast(`@${username} kayıtlı oda sınırına ulaşmış. En fazla 3 oda; Plus üyeleri 5 oda kullanabilir.`, 'error');
+                } else {
+                    showToast(e?.message || 'Kullanıcı odaya eklenemedi.', 'error');
+                }
             }
         }
 
