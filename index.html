@@ -2006,7 +2006,7 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
                 <pre id="membershipApplicationPrivacyText" style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:.78rem;line-height:1.5;margin:10px 0 0;color:var(--text-muted);"></pre>
             </details>
             <label style="display:flex;align-items:flex-start;gap:9px;font-size:.82rem;line-height:1.45;margin:10px 0;">
-                <input id="membershipApplicationKvkkCheck" type="checkbox" style="margin-top:3px;flex:0 0 auto;">
+                <input id="membershipApplicationKvkkCheck" type="checkbox" required onchange="updateMembershipApplicationPrivacyUI()" style="margin-top:3px;flex:0 0 auto;">
                 <span>KVKK Aydınlatma Metni'ni okudum. <strong>(Zorunlu)</strong></span>
             </label>
             <div id="membershipApplicationPrivacyStatus" style="font-size:.78rem;line-height:1.45;color:var(--text-muted);margin:6px 0 10px;" aria-live="polite"></div>
@@ -5238,10 +5238,11 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             const submit = document.getElementById('membershipApplicationSubmit');
             if (textBox) textBox.textContent = notice;
             const ready = isLibertagApplicationPrivacyReady();
+            const checked = !!document.getElementById('membershipApplicationKvkkCheck')?.checked;
             if (status) status.textContent = ready
                 ? 'Başvurun yalnızca değerlendirme amacıyla yetkili yöneticiler tarafından incelenir. Metin sürümü ve okuma bildiriminin zamanı Supabase’de saklanır.'
                 : 'Güvenlik nedeniyle başvuru gönderimi kapalı. Veri sorumlusunun yasal adı, iletişim kanalı, hukuki sebep, saklama süresi ve Japonya’ya veri aktarım güvencesi tamamlanıp hukukçu tarafından kontrol edilmelidir.';
-            if (submit) submit.disabled = !ready;
+            if (submit) submit.disabled = !ready || !checked;
             return { notice, ready };
         }
 
@@ -5340,7 +5341,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 kvkk_notice_acknowledged: true,
                 kvkk_notice_version: LIBERTAG_APPLICATION_PRIVACY_CONFIG.version,
                 kvkk_notice_text: noticeState.notice,
-                kvkk_notice_hash: await getApplicationNoticeSha256(noticeState.notice)
+                kvkk_notice_hash: null
             };
 
             if (!isPlusApplication) {
@@ -5371,6 +5372,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
 
             try {
                 if (feedback) feedback.textContent = 'Başvurun gönderiliyor…';
+                applicationData.kvkk_notice_hash = await getApplicationNoticeSha256(noticeState.notice);
                 await backendReady;
                 const { error } = await supabaseClient.from('libertag_applications').insert(applicationData);
                 if (error) {
