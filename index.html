@@ -6778,17 +6778,32 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
         }
 
         async function toggleLike(index) {
-            await backendReady;
+            if (!currentUser) return showToast('Gönderi beğenmek için giriş yapmalısın.', 'error');
             const post = db.posts[index];
             if (!post) return;
-            const likedBy = Array.isArray(post.likedBy) ? [...post.likedBy] : [];
-            const i = likedBy.indexOf(currentUser);
-            const isLiking = i < 0;
-            if (i >= 0) likedBy.splice(i, 1); else likedBy.push(currentUser);
-            await dataStore.collection('posts').doc(post.id).update({ likedBy });
-            if (isLiking && post.author && post.author !== currentUser) {
-                const actor = db.users[currentUser]?.displayName || currentUser;
-                sendNotification(post.author, 'like', `${actor} gönderinizi beğendi.`, { postId: post.id }).catch(console.error);
+
+            try {
+                await backendReady;
+                const { data, error } = await supabaseClient.rpc('aurax_toggle_post_like', {
+                    p_post: String(post.id)
+                });
+                if (error) throw error;
+                if (!data || !Array.isArray(data.likedBy)) {
+                    throw new Error('Beğeni işleminin sunucu yanıtı okunamadı.');
+                }
+
+                // Supabase RPC sonucu yerel gönderiye hemen uygula; akış kalp ve sayıyı yeniler.
+                post.likedBy = data.likedBy;
+                loadFeed();
+
+                if (data.liked === true && post.author && post.author !== currentUser) {
+                    const actor = db.users[currentUser]?.displayName || currentUser;
+                    sendNotification(post.author, 'like', `${actor} gönderinizi beğendi.`, { postId: post.id })
+                        .catch(notificationError => console.warn('Beğeni bildirimi gönderilemedi:', notificationError));
+                }
+            } catch (e) {
+                console.error('Gönderi beğeni işlemi başarısız:', e);
+                showToast(e?.message || 'Gönderi beğenilemedi. Tekrar deneyin.', 'error');
             }
         }
 
