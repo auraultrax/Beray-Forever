@@ -18,6 +18,8 @@ declare
   v_uid uuid := auth.uid();
   v_is_admin boolean := false;
   v_key text;
+  v_provider text := lower(coalesce(auth.jwt() -> 'app_metadata' ->> 'provider', ''));
+  v_email text := lower(coalesce(auth.jwt() ->> 'email', ''));
   v_protected text[] := array[
     'role','sysAdmin','sysAdminCodeHash','verified','special','plus','isPlus','plusMember',
     'plusGrantedAt','plusGrantedBy','banned','bannedAt','bannedBy','restricted','isAdmin','admin','authUid','authEmail',
@@ -37,17 +39,47 @@ begin
       raise exception 'Kullanıcı yalnızca kendi Auth kimliğiyle profil oluşturabilir.'
         using errcode = '42501';
     end if;
-    if coalesce(auth.jwt() ->> 'email','') <> ''
-       and lower(coalesce(new.data ->> 'authEmail','')) <> lower(auth.jwt() ->> 'email') then
+    if v_email <> ''
+       and lower(coalesce(new.data ->> 'authEmail','')) <> v_email then
       raise exception 'Profil e-postası doğrulanmış oturum e-postasıyla eşleşmelidir.'
         using errcode = '42501';
     end if;
     if lower(coalesce(new.data ->> 'role','user')) not in ('','user','member') then
       raise exception 'Yönetici rolü kullanıcı tarafından atanamaz.' using errcode = '42501';
     end if;
+
     foreach v_key in array v_protected loop
-      if v_key in ('role','authUid','authEmail') then continue; end if;
-      if new.data ? v_key and lower(coalesce(new.data ->> v_key,'')) not in ('','false','null') then
+      if v_key in ('role','authUid','authEmail') then
+        continue;
+      end if;
+
+      -- During normal OAuth signup, permit only the caller's own provider identity
+      -- and the exact verified email present in their signed JWT.
+      if v_key = 'googleUid'
+         and v_provider = 'google'
+         and new.data ->> 'googleUid' = v_uid::text then
+        continue;
+      end if;
+      if v_key = 'googleEmail'
+         and v_provider = 'google'
+         and v_email <> ''
+         and lower(coalesce(new.data ->> 'googleEmail','')) = v_email then
+        continue;
+      end if;
+      if v_key = 'appleUid'
+         and v_provider = 'apple'
+         and new.data ->> 'appleUid' = v_uid::text then
+        continue;
+      end if;
+      if v_key = 'appleEmail'
+         and v_provider = 'apple'
+         and v_email <> ''
+         and lower(coalesce(new.data ->> 'appleEmail','')) = v_email then
+        continue;
+      end if;
+
+      if new.data ? v_key
+         and lower(coalesce(new.data ->> v_key,'')) not in ('','false','null') then
         raise exception 'Korunan hesap alanı kullanıcı tarafından atanamaz: %', v_key
           using errcode = '42501';
       end if;
