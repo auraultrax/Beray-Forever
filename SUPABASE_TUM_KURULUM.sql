@@ -2841,7 +2841,7 @@ begin
 
   return new;
 end;
-$;
+$$;
 revoke all on function public.aurax_rooms_member_guard() from public, anon, authenticated;
 
 notify pgrst, 'reload schema';
