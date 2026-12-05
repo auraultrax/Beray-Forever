@@ -361,6 +361,9 @@ declare
   v_new_owner text;
   v_new_owner_uid text;
   v_is_owner boolean;
+  v_messages jsonb;
+  v_event jsonb;
+  v_now bigint := (extract(epoch from pg_catalog.clock_timestamp()) * 1000)::bigint;
 begin
   v_actor := public.aurax_base_current_username(auth.uid());
   if v_actor is null or v_actor = '' then
@@ -378,6 +381,7 @@ begin
   if not (v_members ? v_actor) and not (v_admins ? v_actor) and not v_is_owner then
     raise exception 'Bu odanın üyesi değilsin.' using errcode = '42501';
   end if;
+
   select coalesce(jsonb_agg(pg_catalog.to_jsonb(item.value) order by item.ordinality), '[]'::jsonb)
     into v_new_members
   from pg_catalog.jsonb_array_elements_text(v_members) with ordinality as item(value, ordinality)
@@ -386,6 +390,21 @@ begin
     into v_new_admins
   from pg_catalog.jsonb_array_elements_text(v_admins) with ordinality as item(value, ordinality)
   where item.value <> v_actor;
+
+  v_messages := case
+    when jsonb_typeof(v_room -> 'messages') = 'array' then v_room -> 'messages'
+    else '[]'::jsonb
+  end;
+  v_event := jsonb_build_object(
+    'id', 'room_event_' || pg_catalog.gen_random_uuid()::text,
+    'author', v_actor,
+    'text', '@' || v_actor || ' odadan ayrıldı.',
+    'timestamp', v_now,
+    'systemEvent', true,
+    'eventType', 'member_left',
+    'targetUsername', v_actor
+  );
+  v_messages := v_messages || jsonb_build_array(v_event);
 
   if v_is_owner then
     select item.value into v_new_owner
@@ -406,32 +425,38 @@ begin
     select nullif(u.data ->> 'authUid', '') into v_new_owner_uid
     from public.users u where u.id = v_new_owner limit 1;
     update public.rooms
-    set data = pg_catalog.jsonb_set(
+    set data = (
       pg_catalog.jsonb_set(
         pg_catalog.jsonb_set(
           pg_catalog.jsonb_set(
-            pg_catalog.jsonb_set(coalesce(data, '{}'::jsonb), '{members}', v_new_members, true),
-            '{admins}', v_new_admins, true
+            pg_catalog.jsonb_set(
+              pg_catalog.jsonb_set(coalesce(data, '{}'::jsonb), '{members}', v_new_members, true),
+              '{admins}', v_new_admins, true
+            ),
+            '{admin}', pg_catalog.to_jsonb(v_new_owner), true
           ),
-          '{admin}', pg_catalog.to_jsonb(v_new_owner), true
+          '{owner}', pg_catalog.to_jsonb(v_new_owner), true
         ),
-        '{owner}', pg_catalog.to_jsonb(v_new_owner), true
-      ),
-      '{ownerUid}', coalesce(pg_catalog.to_jsonb(v_new_owner_uid), 'null'::jsonb), true
-    ) || jsonb_build_object('ownerId', v_new_owner_uid),
+        '{ownerUid}', coalesce(pg_catalog.to_jsonb(v_new_owner_uid), 'null'::jsonb), true
+      )
+      || jsonb_build_object('ownerId', v_new_owner_uid, 'messages', v_messages)
+    ),
     updated_at = pg_catalog.now()
     where id = p_room;
-    return jsonb_build_object('left', true, 'ownerTransferred', true, 'newOwner', v_new_owner);
+    return jsonb_build_object('left', true, 'ownerTransferred', true, 'newOwner', v_new_owner, 'event', v_event);
   end if;
 
   update public.rooms
   set data = pg_catalog.jsonb_set(
-    pg_catalog.jsonb_set(coalesce(data, '{}'::jsonb), '{members}', v_new_members, true),
-    '{admins}', v_new_admins, true
-  ),
-  updated_at = pg_catalog.now()
+      pg_catalog.jsonb_set(
+        pg_catalog.jsonb_set(coalesce(data, '{}'::jsonb), '{members}', v_new_members, true),
+        '{admins}', v_new_admins, true
+      ),
+      '{messages}', v_messages, true
+    ),
+    updated_at = pg_catalog.now()
   where id = p_room;
-  return jsonb_build_object('left', true, 'ownerTransferred', false);
+  return jsonb_build_object('left', true, 'ownerTransferred', false, 'event', v_event);
 end;
 $$;
 
