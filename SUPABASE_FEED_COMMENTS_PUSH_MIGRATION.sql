@@ -182,4 +182,88 @@ $function$;
 revoke all on function public.aurax_toggle_comment_like(text, integer) from public, anon;
 grant execute on function public.aurax_toggle_comment_like(text, integer) to authenticated, service_role;
 
+create or replace function public.aurax_toggle_post_like(p_post text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_username text;
+  v_post jsonb;
+  v_liked_by jsonb;
+  v_new_liked_by jsonb;
+  v_was_liked boolean := false;
+begin
+  if auth.uid() is null then
+    raise exception 'Gönderi beğenmek için giriş yapmalısın.' using errcode = '28000';
+  end if;
+
+  v_username := public.aurax_base_current_username(auth.uid());
+  if coalesce(v_username, '') = '' then
+    raise exception 'LIBERTAG hesabı doğrulanamadı.' using errcode = '42501';
+  end if;
+
+  if p_post is null or pg_catalog.btrim(p_post) = '' or pg_catalog.length(p_post) > 160 then
+    raise exception 'Gönderi bilgisi geçersiz.' using errcode = '22023';
+  end if;
+
+  select p.data
+    into v_post
+  from public.posts as p
+  where p.id = pg_catalog.btrim(p_post)
+  for update;
+
+  if not found then
+    raise exception 'Gönderi bulunamadı.' using errcode = 'P0002';
+  end if;
+
+  v_liked_by := case
+    when pg_catalog.jsonb_typeof(v_post -> 'likedBy') = 'array' then v_post -> 'likedBy'
+    else '[]'::jsonb
+  end;
+
+  v_was_liked := exists (
+    select 1
+    from pg_catalog.jsonb_array_elements_text(v_liked_by) as liked(username)
+    where liked.username = v_username
+  );
+
+  if v_was_liked then
+    select coalesce(
+      pg_catalog.jsonb_agg(pg_catalog.to_jsonb(unique_likes.username) order by unique_likes.first_ordinality),
+      '[]'::jsonb
+    )
+      into v_new_liked_by
+    from (
+      select item.username, min(item.ordinality) as first_ordinality
+      from pg_catalog.jsonb_array_elements_text(v_liked_by)
+        with ordinality as item(username, ordinality)
+      where item.username <> v_username
+      group by item.username
+    ) as unique_likes;
+  else
+    v_new_liked_by := v_liked_by || pg_catalog.jsonb_build_array(v_username);
+  end if;
+
+  update public.posts as p
+  set data = pg_catalog.jsonb_set(
+    coalesce(p.data, '{}'::jsonb),
+    '{likedBy}',
+    v_new_liked_by,
+    true
+  )
+  where p.id = pg_catalog.btrim(p_post);
+
+  return pg_catalog.jsonb_build_object(
+    'liked', not v_was_liked,
+    'count', pg_catalog.jsonb_array_length(v_new_liked_by),
+    'likedBy', v_new_liked_by
+  );
+end;
+$function$;
+
+revoke all on function public.aurax_toggle_post_like(text) from public, anon;
+grant execute on function public.aurax_toggle_post_like(text) to authenticated, service_role;
+
 notify pgrst, 'reload schema';
