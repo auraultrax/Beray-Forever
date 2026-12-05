@@ -1654,17 +1654,42 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
 @keyframes statusHeartFly{0%{opacity:0;transform:translate3d(0,0,0) scale(.35) rotate(0deg)}12%{opacity:1;transform:translate3d(0,-7px,0) scale(1.15) rotate(0deg)}100%{opacity:0;transform:translate3d(var(--heart-drift,0px),-62vh,0) scale(1.5) rotate(var(--heart-rotate,0deg))}}
 @media(prefers-reduced-motion:reduce){.status-heart-flight{animation-duration:.01ms}}
 
-/* Oda sekmeleri tek bir birleşik şerit; önceki tam boyutları korunur. */
-.room-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:0;overflow:hidden;border-radius:14px}
-.room-tab-btn{min-width:0;min-height:60px;padding:16px 10px;font-size:1.05rem;line-height:1.25;white-space:normal}
-.room-tab-btn:not(:last-child){border-right:1px solid var(--border)}
-.room-tab-content{padding:2.5rem 1.5rem 2rem}
-.room-form-card{padding:2.5rem 2rem;max-width:460px}
-.room-form-card h2{font-size:1.35rem}
-.room-form-card>.fa-solid,.room-form-card>.fa-plus-circle{font-size:2.8rem;margin-bottom:1rem}
-.room-header-more-btn,.room-header-exit-btn{height:44px;font-size:.9rem}
+/* Oda sekmeleri birbirinden ayrı kalır; her işlem görünür ve okunaklıdır. */
+.room-tabs{display:flex;flex-wrap:wrap;gap:10px;padding:8px;background:transparent;border:0;overflow:visible;border-radius:0}
+.room-tab-btn{position:relative;flex:1 1 150px;min-width:130px;min-height:54px;padding:13px 15px;font-size:1rem;line-height:1.3;white-space:normal;background:var(--bg-surface);border:1px solid var(--border);border-radius:13px;color:var(--text-muted)}
+.room-tab-btn.active{background:rgba(139,92,246,.15);border-color:var(--primary);color:var(--primary)}
+.room-tab-btn.active::after{display:none}
+.room-tab-content{padding:1.35rem .5rem 1.25rem}
+.room-form-card{padding:2rem 1.5rem;max-width:500px}
+.room-form-card h2{font-size:1.4rem}
+.room-form-card p,.room-form-hint{font-size:.98rem;line-height:1.55}
+.room-form-card .input-box{font-size:1rem;min-height:48px}
+.room-tab-note{max-width:680px;margin:0 auto;padding:12px 14px;border:1px solid var(--border);border-radius:12px;color:var(--text-muted);font-size:.98rem;line-height:1.5}
+.my-rooms-section{max-width:680px;margin:18px auto 24px}
+.my-rooms-heading h3{font-size:1.12rem}
+.my-rooms-heading p{font-size:.95rem;line-height:1.5}
+.my-rooms-list{gap:10px}
+.room-item{align-items:center;gap:12px;padding:13px 15px}
+.room-item-copy{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px}
+.room-item-copy strong{font-size:1.02rem;line-height:1.35}
+.room-item-copy span{font-size:.9rem;white-space:normal;line-height:1.35}
+.room-item-leave-btn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:8px 12px;border:1px solid rgba(244,63,94,.3);border-radius:10px;background:rgba(244,63,94,.08);color:#fda4af;font-size:.9rem;font-weight:800;cursor:pointer}
+.room-item-leave-btn:hover{background:rgba(244,63,94,.16);border-color:rgba(244,63,94,.48)}
+.room-item-leave-btn i{font-size:.85rem}
+.room-item-chevron{font-size:.85rem}
+.my-rooms-empty{font-size:.95rem;line-height:1.5}
+.room-header-exit-btn{display:none!important}
+.room-header-more-btn{height:44px;font-size:1rem}
 .room-header-more-menu button{min-height:48px;padding:12px 14px;font-size:.95rem}
-</style>
+@media(max-width:520px){
+  .room-tabs{gap:8px;padding:4px}
+  .room-tab-btn{flex:1 1 calc(50% - 8px);min-width:0;min-height:50px;padding:11px 8px;font-size:.94rem}
+  .room-tab-content{padding:1rem 0}
+  .room-form-card{padding:1.5rem 1rem}
+  .my-rooms-section{margin:14px 4px 22px}
+  .room-item{gap:8px;padding:11px}
+  .room-item-leave-btn{min-height:36px;padding:7px 9px;font-size:.85rem}
+}</style>
 </head>
 <body>
 
@@ -1874,22 +1899,12 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
             <section id="view-odalar" class="view-section">
                 <div id="roomSelectionArea">
                     <div class="room-tabs" role="tablist" aria-label="Oda işlemleri">
-                        <button type="button" class="room-tab-btn active" data-room-tab="mine" onclick="switchRoomTab('mine', this)">Odalarım <span id="myRoomsCount" class="room-tab-count">0/3</span></button>
-                        <button type="button" class="room-tab-btn" data-room-tab="join" onclick="switchRoomTab('join', this)">Odaya Katıl</button>
+                        <button type="button" class="room-tab-btn active" data-room-tab="join" onclick="switchRoomTab('join', this)">Odaya Katıl</button>
+                        <button type="button" class="room-tab-btn" data-room-tab="mine" onclick="switchRoomTab('mine', this)">Kayıtlı Odalarım <span id="myRoomsCount" class="room-tab-count">0/3</span></button>
                         <button type="button" class="room-tab-btn" data-room-tab="create" onclick="switchRoomTab('create', this)">Oda Oluştur</button>
                     </div>
 
-                    <div id="tab-mine" class="room-tab-content active">
-                        <div class="my-rooms-section">
-                            <div class="my-rooms-heading">
-                                <div><h3><i class="fa-solid fa-comments"></i> Kayıtlı Odalarım</h3><p>Katıldığın odalara buradan yeniden girebilirsin.</p></div>
-                                <span id="myRoomsCountLarge" class="my-rooms-count">0 / 3</span>
-                            </div>
-                            <div id="myRoomsList" class="my-rooms-list"></div>
-                        </div>
-                    </div>
-
-                    <div id="tab-join" class="room-tab-content">
+                    <div id="tab-join" class="room-tab-content active">
                         <div class="room-form-card">
                             <i class="fa-solid fa-door-open"></i>
                             <h2>Mevcut Odaya Katıl</h2>
@@ -1898,6 +1913,10 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
                             <input type="password" id="joinRoomPassword" class="input-box" placeholder="Oda Şifresi" autocomplete="current-password">
                             <button class="btn" style="width:100%;" onclick="joinRoom()">Odaya Katıl</button>
                         </div>
+                    </div>
+
+                    <div id="tab-mine" class="room-tab-content">
+                        <div class="room-tab-note">Katıldığın odalara aşağıdaki kayıtlı odalar listesinden yeniden girebilirsin.</div>
                     </div>
 
                     <div id="tab-create" class="room-tab-content">
@@ -1921,6 +1940,14 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
                             </div>
                             <button class="btn" style="width:100%;" onclick="createRoom()">Oluştur ve Katıl</button>
                         </div>
+                    </div>
+
+                    <div class="my-rooms-section">
+                        <div class="my-rooms-heading">
+                            <div><h3><i class="fa-solid fa-comments"></i> Kayıtlı Odalarım</h3><p>Katıldığın odalar burada kalır. Odadan ayrıldığında kayıtlı listenden kaldırılır.</p></div>
+                            <span id="myRoomsCountLarge" class="my-rooms-count">0 / 3</span>
+                        </div>
+                        <div id="myRoomsList" class="my-rooms-list"></div>
                     </div>
                 </div>
 
@@ -8000,7 +8027,7 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                         ? `<img class="room-item-avatar" src="${escapeHTML(r.roomAvatarUrl)}" alt="">`
                         : '<div class="room-item-avatar room-item-avatar-empty"><i class="fa-solid fa-comments"></i></div>';
                     const role = r.admin === currentUser || (Array.isArray(r.admins) && r.admins.includes(currentUser)) ? ' · Yönetici' : '';
-                    return `<div class="room-item" onclick="enterMyRoom(${safeJsArg(r.id)})">${avatar}<div class="room-item-copy"><strong>${escapeHTML(r.displayName || r.id)}</strong><span>${(r.members||[]).length} üye${role}</span></div><i class="fa-solid fa-chevron-right room-item-chevron" aria-hidden="true"></i></div>`;
+                    return `<div class="room-item" onclick="enterMyRoom(${safeJsArg(r.id)})">${avatar}<div class="room-item-copy"><strong>${escapeHTML(r.displayName || r.id)}</strong><span>${(r.members||[]).length} üye${role}</span></div><button type="button" class="room-item-leave-btn" title="Bu odadan ayrıl" aria-label="${escapeHTML(r.displayName || r.id)} odasından ayrıl" onclick="event.stopPropagation();confirmLeaveSavedRoom(${safeJsArg(r.id)})"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>Çık</span></button><i class="fa-solid fa-chevron-right room-item-chevron" aria-hidden="true"></i></div>`;
                 }).join('')
                 : '<p class="my-rooms-empty">Henüz kayıtlı bir odan yok. Katıldığın odalar burada görünür.</p>';
         }
@@ -8211,7 +8238,6 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                             <button type="button" onclick="closeRoomHeaderMenu();shareRoomInvite()"><i class="fa-solid fa-share-nodes"></i><span>Oda Bağlantısını Paylaş</span></button>
                         </div>
                     </div>
-                    <button type="button" class="room-header-exit-btn" onclick="confirmLeaveRoom()" title="Odadan çık"><i class="fa-solid fa-arrow-right-from-bracket"></i><span>Çık</span></button>
                 `;
                 updateRoomFeatureButtons(); updateRoomPrivateBadge();
                 if (!roomDrawingIsActive() && document.getElementById('drawModalOverlay')?.classList.contains('show')) closeDrawPanel();
@@ -8239,12 +8265,16 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             if (!event.target.closest('.room-header-more-wrap')) closeRoomHeaderMenu();
         });
 
-        function confirmLeaveRoom() {
-            if (!activeRoom || !activeRoomData) return;
-            closeRoomHeaderMenu();
-            const roomOwnerUid = activeRoomData.ownerUid || null;
+        function confirmLeaveSavedRoom(roomName) {
+            if (!currentUser || !roomName) return;
+            const room = db.rooms?.[roomName] || Object.values(db.rooms || {}).find(r => r && r.id === roomName);
+            if (!room || !Array.isArray(room.members) || !room.members.includes(currentUser)) {
+                renderRoomList();
+                return showToast('Bu oda artık kayıtlı odalarında bulunmuyor.', 'error');
+            }
+            const roomOwnerUid = room.ownerUid || null;
             const signedInUid = authService.currentUser?.id || null;
-            const canDelete = activeRoomData.admin === currentUser || currentUser === ADMIN_USER || (roomOwnerUid && roomOwnerUid === signedInUid);
+            const canDelete = room.admin === currentUser || currentUser === ADMIN_USER || (roomOwnerUid && roomOwnerUid === signedInUid);
             let overlay = document.getElementById('roomExitChoiceOverlay');
             if (!overlay) {
                 overlay = document.createElement('div');
@@ -8257,12 +8287,12 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                 <section class="room-exit-choice-card" role="dialog" aria-modal="true" aria-labelledby="roomExitChoiceTitle">
                     <div class="room-exit-choice-icon"><i class="fa-solid fa-door-open"></i></div>
                     <h3 id="roomExitChoiceTitle">Odadan ayrıl</h3>
-                    <p>Bu odayı tamamen silmek mi istiyorsunuz?</p>
-                    <p><strong>Sadece çıkmak mı istiyorsunuz?</strong></p>
-                    ${canDelete ? '' : '<small class="room-exit-choice-note">Odayı tamamen silme yetkisi yalnızca oda kurucusundadır.</small>'}
+                    <p><strong>${escapeHTML(room.displayName || roomName)}</strong> odasından ayrılmak üzeresin.</p>
+                    <p>Ayrılma bildirimi oda sohbetine yazılacak ve oda kayıtlı odalarından kaldırılacak.</p>
+                    ${canDelete ? '<small class="room-exit-choice-note">Oda kurucusu istersen odayı tamamen silebilir.</small>' : ''}
                     <div class="room-exit-choice-actions">
-                        ${canDelete ? '<button type="button" class="btn btn-danger" onclick="closeRoomExitChoice();deleteActiveRoom()"><i class="fa-solid fa-trash"></i> Odayı Tamamen Sil</button>' : ''}
-                        <button type="button" class="btn" onclick="performLeaveRoom()"><i class="fa-solid fa-right-from-bracket"></i> Sadece Çık</button>
+                        ${canDelete ? `<button type="button" class="btn btn-danger" onclick="deleteActiveRoom(${safeJsArg(roomName)})"><i class="fa-solid fa-trash"></i> Odayı Tamamen Sil</button>` : ''}
+                        <button type="button" class="btn" onclick="performLeaveRoom(${safeJsArg(roomName)})"><i class="fa-solid fa-right-from-bracket"></i> Sadece Çık</button>
                         <button type="button" class="btn btn-outline" onclick="closeRoomExitChoice()">Vazgeç</button>
                     </div>
                 </section>`;
@@ -8271,17 +8301,30 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
         function closeRoomExitChoice() {
             document.getElementById('roomExitChoiceOverlay')?.classList.remove('show');
         }
-        async function performLeaveRoom() {
-            if (!activeRoom) return;
-            const leavingRoom = activeRoom;
+        async function performLeaveRoom(roomName = activeRoom) {
+            const leavingRoom = roomName || activeRoom;
+            if (!leavingRoom) return;
             try {
                 const { data, error } = await supabaseClient.rpc('aurax_leave_room', { p_room: leavingRoom });
                 if (error) throw error;
+
+                const localRoom = db.rooms?.[leavingRoom];
+                if (localRoom) {
+                    localRoom.members = (localRoom.members || []).filter(member => member !== currentUser);
+                    localRoom.admins = (localRoom.admins || []).filter(admin => admin !== currentUser);
+                    if (data?.event) localRoom.messages = [...(localRoom.messages || []), data.event];
+                    if (data?.ownerTransferred && data.newOwner) {
+                        localRoom.admin = data.newOwner;
+                        localRoom.owner = data.newOwner;
+                    }
+                }
+
                 closeRoomExitChoice();
-                leaveRoom();
-                renderRoomList();
-                if (data?.ownerTransferred) showToast(`Odadan çıktın. Oda kuruculuğu @${data.newOwner} kullanıcısına devredildi.`, 'success');
-                else showToast('Odadan ayrıldın. Oda diğer üyeler için açık kalmaya devam ediyor.', 'success');
+                if (activeRoom === leavingRoom) leaveRoom();
+                else renderRoomList();
+
+                if (data?.ownerTransferred) showToast(`Odadan ayrıldın. Oda kuruculuğu @${data.newOwner} kullanıcısına devredildi.`, 'success');
+                else showToast('Odadan ayrıldın. Ayrılma bildirimi odaya gönderildi.', 'success');
             } catch (e) {
                 console.error('Odadan ayrılma hatası:', e);
                 showToast(e?.message || 'Odadan ayrılamadın.', 'error');
@@ -8305,13 +8348,14 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
             renderRoomList();
         }
 
-        async function deleteActiveRoom() {
-            if (!activeRoom || !activeRoomData) return;
+        async function deleteActiveRoom(roomName = activeRoom) {
+            const roomToDelete = roomName || activeRoom;
+            const initialRoomData = db.rooms?.[roomToDelete] || (activeRoom === roomToDelete ? activeRoomData : null);
+            if (!roomToDelete || !initialRoomData) return;
             closeRoomExitChoice();
-            const roomToDelete = activeRoom;
-            const roomOwnerUid = activeRoomData.ownerUid || null;
+            const roomOwnerUid = initialRoomData.ownerUid || null;
             const signedInUid = authService.currentUser?.id || null;
-            const isOwner = activeRoomData.admin === currentUser || currentUser === ADMIN_USER || (roomOwnerUid && roomOwnerUid === signedInUid);
+            const isOwner = initialRoomData.admin === currentUser || currentUser === ADMIN_USER || (roomOwnerUid && roomOwnerUid === signedInUid);
             if (!isOwner) return showToast("Odayı silme yetkiniz yok!", "error");
 
             try {
@@ -8325,33 +8369,32 @@ Bu kod süresiz kısıtlamayı kaldırmak için bir kez kullanılır. Doğru gir
                     const freshOwner = freshRoom.ownerUid || null;
                     const freshIsOwner = freshRoom.admin === currentUser || currentUser === ADMIN_USER || (freshOwner && freshOwner === signedInUid);
                     if (!freshIsOwner) throw Object.assign(new Error('ROOM_NOT_OWNER'), { code: 'permission-denied' });
-
-                    // GERÇEK SİLME: Soft-delete / deleted:true FALLBACK YOK.
-                    // Supabase DB dokümanı silindiğinde odanın gerçek zamanlı dinleyicileri
-                    // tüm kullanıcılarda oda dokümanını kayıp görür ve oda listelerinden düşer.
                     await roomRef.delete();
                 }
 
-                if (roomUnsubscribe) { roomUnsubscribe(); roomUnsubscribe = null; }
-                if (roomYoutubeUnsubscribe) { roomYoutubeUnsubscribe(); roomYoutubeUnsubscribe = null; }
-                activeRoom = null;
-                activeRoomData = null;
-                localStorage.removeItem('aurax_active_room');
-                document.body.classList.remove('room-chat-open');
+                if (activeRoom === roomToDelete) {
+                    if (roomUnsubscribe) { roomUnsubscribe(); roomUnsubscribe = null; }
+                    if (roomYoutubeUnsubscribe) { roomYoutubeUnsubscribe(); roomYoutubeUnsubscribe = null; }
+                    activeRoom = null;
+                    activeRoomData = null;
+                    localStorage.removeItem('aurax_active_room');
+                    document.body.classList.remove('room-chat-open');
+                    closeRoomYoutube();
+                    closeDrawPanel();
+                    cancelChatCompose();
+                    document.getElementById('roomSelectionArea').style.display = 'block';
+                    document.getElementById('roomChatArea').style.display = 'none';
+                }
+
                 const roomData = db.rooms || {};
                 delete roomData[roomToDelete];
                 db.rooms = roomData;
                 renderRoomList();
-                closeRoomYoutube();
-                closeDrawPanel();
-                cancelChatCompose();
-                document.getElementById('roomSelectionArea').style.display = 'block';
-                document.getElementById('roomChatArea').style.display = 'none';
                 showToast("Oda herkesten tamamen silindi.", "success");
             } catch (e) {
                 console.error('ODA GERÇEK SİLME HATASI:', e);
                 if (e && (e.code === 'permission-denied' || e.code === 'PERMISSION_DENIED')) {
-                    showToast('Oda silinemedi: Supabase DB Rules bu oda sahibine silme izni vermiyor. dataStore.rules dosyasını deploy edin.', 'error');
+                    showToast('Oda silinemedi: Bu odayı silme yetkin bulunmuyor.', 'error');
                 } else {
                     showToast('Oda silinemedi: ' + (e.code || e.message), 'error');
                 }
