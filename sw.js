@@ -1,4 +1,4 @@
-const CACHE_NAME = 'libertag-v44';
+const CACHE_NAME = 'libertag-v45';
 // Kullanıcının seçtiği uygulama simgesi burada saklanır (sayfa yazar, service worker okur).
 // activate sırasında silinmemesi için CACHE_NAME'den ayrıdır.
 const PREFS_CACHE = 'libertag-prefs';
