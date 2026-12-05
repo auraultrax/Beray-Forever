@@ -2864,8 +2864,8 @@ grant all on table public.aurax_edge_rate_limits to service_role;
 
 create or replace function public.aurax_consume_rate_limit(
   p_key_hash text,
-  p_max_attempts integer,
-  p_window_seconds integer
+  p_max_attempts integer default 10,
+  p_window_seconds integer default 900
 )
 returns jsonb
 language plpgsql
