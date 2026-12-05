@@ -2832,17 +2832,17 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
             4: APPLE_AUTH_ENABLED ? 'Google veya Apple hesabınızı seçin, açık rıza (KVKK) kutusunu işaretleyin ve Kayıt Ol’a basın.' : 'Google hesabınızı seçin, açık rıza (KVKK) kutusunu işaretleyin ve Kayıt Ol’a basın.'
         };
         // Metin değişirse sürüm numarasını artırın. Onay kaydı hangi sürümün ve hangi metnin (özetinin) onaylandığını tutar.
-        const KVKK_CONSENT_VERSION = 'aurax-acik-riza-v1';
+        const KVKK_CONSENT_VERSION = 'aurax-acik-riza-v2';
         const KVKK_CONSENT_TEXT = [
             `AÇIK RIZA METNİ`,
             `LIBERTAG hesabınızı oluşturmak için aşağıda belirtilen kişisel verilerinizin işlenmesine ilişkin açık rızanız alınmaktadır.`,
             ``,
-            `1) İşlenecek veriler: Ad, soyad, kullanıcı adı, doğum tarihi ve bölge bilgisi; kayıt için seçtiğiniz Google veya Apple hesabınızın e-posta adresi ve hesap kimliği. Şifreniz düz metin olarak saklanmaz. Ağ ve cihaz bilgilerinizin güvenlik amaçlı özetleri (hash) kaydedilebilir.`,
+            `1) İşlenecek veriler: Ad, soyad, kullanıcı adı, doğum tarihi ve bölge bilgisi; kayıt için seçtiğiniz Google veya Apple hesabınızın e-posta adresi ve hesap kimliği. Şifreniz düz metin olarak saklanmaz. IP adresiniz ham biçimde, cihaz bilgilerinizin güvenlik amaçlı özeti (hash) kaydedilir.`,
             `2) Amaçlar: Hesabınızı oluşturmak ve doğrulamak; giriş yapmak; şifre sıfırlama ve şifre değiştirme işlemlerini bu Google/Apple hesabınız üzerinden yürütmek; 15 yaş alt sınırını kontrol etmek; hesap güvenliğini sağlamak; kötüye kullanım ve şikayetleri incelemek; yasal yükümlülüklere uymak.`,
-            `3) Aktarım: Veriler, kimlik doğrulama ve barındırma hizmeti sağlayıcıları (ör. Google, Apple) aracılığıyla işlenebilir. Yasal bir talep olması hâlinde yetkili kamu kurum ve kuruluşlarıyla paylaşılabilir.`,
+            `3) Aktarım: Veriler, kimlik doğrulama ve barındırma hizmeti sağlayıcıları (ör. Google, Apple) aracılığıyla işlenebilir. Mevzuata uygun resmî talep hâlinde gerekli veriler yetkili kamu kurum ve kuruluşlarıyla paylaşılabilir.`,
             `4) Saklama: Verileriniz hesabınız açık olduğu sürece ve ilgili mevzuatın öngördüğü süreler boyunca saklanır. Hesap silme talebiniz, yasal saklama yükümlülükleri saklı kalmak kaydıyla işleme alınır.`,
             `5) Haklarınız: KVKK'nın 11. maddesi kapsamında verilerinizin işlenip işlenmediğini öğrenme, düzeltilmesini ve silinmesini isteme, işlenmesine itiraz etme haklarına sahipsiniz.`,
-            `6) Onay kaydı: Bu onayınız; onaylanan metnin sürüm bilgisi ve özeti, onay tarihi ve saati (saniyeye kadar), hesap kimliğiniz ile güvenlik amaçlı ağ/cihaz özetleri birlikte kayıt altına alınır.`,
+            `6) Onay kaydı: Bu onayınız; onaylanan metnin sürüm bilgisi ve özeti, onay tarihi ve saati (saniyeye kadar), hesap kimliğiniz, ham IP adresiniz ve güvenlik amaçlı cihaz özeti birlikte kayıt altına alınır.`,
             `7) Rıza ve hesap zorunluluğu: Açık rızayı vermezseniz ve bir Google veya Apple hesabı bağlamazsanız hesap oluşturulamaz. Onayınızı dilediğiniz zaman geri çekebilirsiniz; geri çekme hesabınızın kapatılmasına yol açabilir.`,
             `8) Yaş beyanı: 15 yaşını doldurmuş olduğunuzu beyan edersiniz.`
         ].join('\n');
